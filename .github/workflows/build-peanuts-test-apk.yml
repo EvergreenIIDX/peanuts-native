@@ -1,0 +1,92 @@
+name: Build Peanuts Native test APK (with on-device packer)
+
+on:
+  workflow_dispatch:
+    inputs:
+      games:
+        description: 'Comma-separated Title IDs to include in the APK'
+        required: true
+        default: '0100A3900C3E2000'
+      app_id:
+        description: 'App ID suffix (dev.nxnative.android.<app_id>)'
+        required: true
+        default: 'peanutstest'
+      label:
+        description: 'Display name of the test app'
+        required: true
+        default: 'Peanuts Paper Mario'
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build test APK (native on-device packer)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zsh cmake ninja-build curl unzip build-essential pkg-config zlib1g-dev
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install Python build helpers
+        run: python -m pip install fonttools lz4 "capstone>=5,<6"
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Setup Android SDK (API 36, build-tools 36.0.0, NDK 28.2.13676358)
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Build native on-device packer stage
+        run: |
+          export MSBuildEnableWorkloadResolver=false
+          zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/stage-work" all
+
+      - name: Build Peanuts test APK
+        working-directory: android/app
+        run: |
+          chmod +x gradlew
+          ./gradlew apk \
+            -PnxApp=peanuts \
+            -PnxAppId="${{ inputs.app_id }}" \
+            -PnxLabel="${{ inputs.label }}" \
+            -PnxGames="${{ inputs.games }}" \
+            -PnxPackEngine=native \
+            -PnxPackStage="$RUNNER_TEMP/stage-work/stage"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nxnative-android-peanuts-${{ inputs.app_id }}
+          path: android/app/out/nxnative-android-peanuts.apk
+          if-no-files-found: error
+          retention-days: 14
