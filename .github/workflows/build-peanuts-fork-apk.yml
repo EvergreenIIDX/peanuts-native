@@ -1,0 +1,85 @@
+name: Build Peanuts Native Fork APK (with on-the-fly profile builder)
+
+on:
+  push:
+    branches: [feat/local-profile-builder]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Peanuts Native APK (local profile builder)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq zsh cmake ninja-build curl unzip build-essential pkg-config zlib1g-dev
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Install Python build helpers
+        run: python -m pip install fonttools lz4 "capstone>=5,<6"
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Android SDK components (API 36, build-tools 36.0.0, NDK 28.2.13676358)
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          ACLI="$SDK/cmdline-tools/latest/bin/android"
+          if [ -x "$ACLI" ] && "$ACLI" --help 2>&1 | grep -q "sdk"; then
+            "$ACLI" --sdk="$SDK" sdk install "platforms/android-36" "build-tools/36.0.0" "ndk/28.2.13676358"
+          else
+            yes | "$SM" --sdk_root="$SDK" --licenses >/dev/null || true
+            "$SM" --sdk_root="$SDK" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+          fi
+          ls -d "$SDK/platforms/android-36" "$SDK/build-tools/36.0.0" "$SDK/ndk/28.2.13676358"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/28.2.13676358" >> "$GITHUB_ENV"
+
+      - name: Build native on-device packer stage (all)
+        run: |
+          export MSBuildEnableWorkloadResolver=false
+          zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/stage-work" all
+
+      - name: Build Peanuts Native fork APK
+        working-directory: android/app
+        run: |
+          chmod +x gradlew
+          ./gradlew apk \
+            -PnxApp=peanuts \
+            -PnxAppId=peanutscustom \
+            -PnxLabel="Peanuts Custom" \
+            -PnxPackEngine=native \
+            -PnxPackStage="$RUNNER_TEMP/stage-work/stage"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PeanutsNative-ProfileBuilder-apk
+          path: android/app/out/nxnative-android-peanuts.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -74,7 +74,7 @@ public final class GenericProfile {
      */
     private static boolean plays(Context c, String titleId, File packDir) throws IOException {
         File f = Kits.kept(packDir, Kits.PROFILE);
-        if (f == null || !Kits.remote()) return false;
+        if (f == null || (!Kits.remote() && !Kits.isUnsigned(c, titleId))) return false;
         byte[] own;
         try (InputStream in = c.getAssets().open("profiles/" + titleId + ".profile.bin")) { own = form(in); }
         catch (FileNotFoundException e) { return true; }   // nothing else to play with
@@ -87,7 +87,7 @@ public final class GenericProfile {
      * says the file is missing, as before)
      */
     private static File[] kitPlay(Context c, String titleId, File dir) throws IOException {
-        if (!Kits.remote()) return null;
+        if (!Kits.remote() && !Kits.isUnsigned(c, titleId)) return null;
         try (InputStream in = c.getAssets().open("profiles/" + titleId + ".profile.bin")) { return null; }   // the APK's own game: its assets, as before
         catch (FileNotFoundException e) { /* a game the APK lacks */ }
         File kit = Kits.kit(c, titleId);
@@ -138,7 +138,7 @@ public final class GenericProfile {
      * null in an APK without the packer's tools (-PnxPackEngine=fake). Empty when the profile has no pairs.
      */
     private static File pairs(Context c, File dest, long installed, String titleId, File packDir) throws IOException {
-        if (Kits.remote()) {   // a remote APK's tools.zip has no tables: the pairs its build kept in the pack, else the cached build kit's
+        if (Kits.remote() || Kits.isUnsigned(c, titleId)) {   // a remote APK's tools.zip has no tables: the pairs its build kept in the pack, else the cached build kit's
             File kept = Kits.kept(packDir, Kits.PAIRS);
             if (kept != null) return kept;
             File kit = Kits.kit(c, titleId);
@@ -170,7 +170,7 @@ public final class GenericProfile {
      * tables: made from the cached build kit, else the list an earlier launch made is kept.
      */
     private static File manifest(Context c, File dest, long installed, String titleId) throws IOException {
-        if (Kits.remote()) {
+        if (Kits.remote() || Kits.isUnsigned(c, titleId)) {
             File kit = Kits.kit(c, titleId);
             if (kit == null) return dest.length() > 0 ? dest : null;
             try (FileInputStream in = new FileInputStream(kit)) {

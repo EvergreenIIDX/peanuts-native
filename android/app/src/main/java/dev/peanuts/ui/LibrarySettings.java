@@ -58,6 +58,7 @@ public final class LibrarySettings {
         PUi.add(card, PUi.body(a, KEYS_FIRMWARE_GUIDANCE), 12);
         rescanRow = new PUi.Setting(a, "🔄", "Rescan", Haptics.on(Haptics.Word.CLICK, v -> { rescanAsked = true; Library.rescan(a); scanned(); })).value(rescanValue(a)).chevron(a);
         card.addView(rescanRow.view);
+        card.addView(new PUi.Setting(a, "➕", "Create game profile (NSP / XCI)", Haptics.on(Haptics.Word.TICK, v -> a.startActivity(new Intent(a, LocalProfileActivity.class)))).value("Generate profile + shaders on device and add it now").chevron(a).view);
         // Builds (SettingsSections): when a new build of the queue may start (BuildService.waitFor); the game that builds goes on either way
         PUi.Setting charge = new PUi.Setting(a, "🔌", "Only while charging", null).value("A new build starts only while the phone charges")
                 .toggle(a, PeanutsPrefs.buildOnlyCharging(a), (b, on) -> { Feel.toggled(b, on); PeanutsPrefs.buildOnlyCharging(a, on); dev.peanuts.build.BuildPipeline.lookAgain(a); });

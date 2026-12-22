@@ -570,6 +570,8 @@ final class Profile {
     private static List<Profile> all;
 
     /** The games this APK runs, in build.gradle's order (the first is the default) */
+    public static synchronized void invalidate() { all = null; }
+
     static synchronized List<Profile> all() {
         if (all == null) all = kitAdded(parse(kitIndex(BuildConfig.NX_PROFILES)), BuildConfig.NX_PROFILES);   // PEANUTS: a remote APK's build kit index: a fix release's rows of this APK's games, and data-only games it adds
         return all;
