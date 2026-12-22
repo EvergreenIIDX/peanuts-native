@@ -34,7 +34,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Locale;
 
-import dev.nxnative.android.Profile;
 import dev.peanuts.PeanutsPrefs;
 import dev.peanuts.build.Kits;
 import dev.peanuts.importer.Native;
@@ -442,7 +441,7 @@ public final class LocalProfileActivity extends Activity {
                 if (taken.ask != null) {
                     Kits.acceptUnsigned(this, taken.ask.sha256);
                 }
-                Profile.invalidate();
+                try { Class.forName("dev.nxnative.android.Profile").getMethod("invalidate").invoke(null); } catch (Throwable ignored) {}
                 try { Library.rescan(this); } catch (Throwable ignored) {}
                 ui.post(() -> finishUi(true, "Added " + probedName + " (" + probedTid + ") to your library! " + doneMsg));
             } catch (Throwable t) {
