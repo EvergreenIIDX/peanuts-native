@@ -256,6 +256,11 @@ def main() -> int:
         os.environ["DM_GAME"] = title_id
         os.environ["DM_SPLIT_FILES"] = str(files_out)
         os.environ["DM_NX_KEYS"] = prod_keys
+        # Match PackService.java: enable nxpack_worker so shader_split.py can run without fork()
+        worker = REPO.parent / "python" / "bin" / "nxpack_worker"
+        if worker.is_file():
+            os.environ["DM_SPLIT_WORKER"] = f"/system/bin/linker64 {worker}"
+            print(f"[INFO] DM_SPLIT_WORKER={os.environ['DM_SPLIT_WORKER']}", flush=True)
         sys.argv = [
             split_script,
             romfs_spec,
@@ -270,23 +275,30 @@ def main() -> int:
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
         if code != 0:
-            print(f"[WARN] shader_split.py exited {code}: {e.code}", flush=True)
+            print(f"[RED] shader_split.py exited {code}: {e.code}", flush=True)
+            write_status(status_path, "error", 0, f"shader_split.py failed (exit {code}): {e.code}")
+            return 4
     except Exception as e:
         traceback.print_exc()
-        print(f"[WARN] shader_split.py error: {e}", flush=True)
+        print(f"[RED] shader_split.py error: {e}", flush=True)
+        write_status(status_path, "error", 0, f"shader_split.py error: {type(e).__name__}: {e}")
+        return 4
     finally:
         sys.argv = old_argv
         os.environ.clear()
         os.environ.update(old_env)
 
-    # Ensure required TSV headers exist even if 0 shaders found (so kit is always well-formed)
+    # Count extracted shaders — refuse to emit an empty shader_map.tsv that breaks Prepare
     n_shaders = 0
     if map_out.is_file():
         for line in map_out.read_text(encoding="utf-8", errors="replace").splitlines():
             if line and not line.startswith("#") and not line.startswith("package\t"):
                 n_shaders += 1
-    else:
-        map_out.write_text("# package\tfile\toffset\tkey\tstage\tlen\n", encoding="utf-8", newline="\n")
+    if n_shaders == 0:
+        msg = "shader_split.py found 0 shaders — check log for details (unsupported archive or runtime GLSLC)."
+        print(f"[RED] {msg}", flush=True)
+        write_status(status_path, "error", 0, msg)
+        return 5
     for p, hdr in (
         (facts_out, "# shader_facts\n"),
         (pairs_out, "# vertex\tpixel\n"),
