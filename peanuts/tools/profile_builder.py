@@ -134,7 +134,7 @@ def write_game_tsv(out_path: Path, title_id: str, game_name: str, ver_dec: int, 
         if zs:
             lines.append("zip_store\t" + zs)
 
-    for k in ("mem_reserve", "mem_alias", "mem_stack", "mem_used", "app_pool", "sys_resource"):
+    for k in ("mem_reserve", "mem_alias", "mem_stack", "mem_used", "app_pool", "address_space", "sys_resource", "op_mode", "pad_layout"):
         if k in guesses:
             val, why = guesses[k]
             if why:
