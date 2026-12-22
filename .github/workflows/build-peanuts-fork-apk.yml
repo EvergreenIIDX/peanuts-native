@@ -65,6 +65,24 @@ jobs:
           export MSBuildEnableWorkloadResolver=false
           zsh peanuts/scripts/ondevice-stage.sh "$RUNNER_TEMP/stage-work" all
 
+      - name: Restore persistent debug keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            TARGET_DIR="${ANDROID_USER_HOME:-$HOME/.android}"
+            mkdir -p "$TARGET_DIR" "$HOME/.android"
+            echo "$KEYSTORE_B64" | base64 -d > "$TARGET_DIR/debug.keystore"
+            chmod 600 "$TARGET_DIR/debug.keystore"
+            if [ "$TARGET_DIR" != "$HOME/.android" ]; then
+              cp "$TARGET_DIR/debug.keystore" "$HOME/.android/debug.keystore"
+              chmod 600 "$HOME/.android/debug.keystore"
+            fi
+            echo "Restored persistent debug.keystore"
+          else
+            echo "::warning::ANDROID_DEBUG_KEYSTORE_B64 secret not set; falling back to ephemeral debug keystore"
+          fi
+
       - name: Build Peanuts Native fork APK
         working-directory: android/app
         run: |
