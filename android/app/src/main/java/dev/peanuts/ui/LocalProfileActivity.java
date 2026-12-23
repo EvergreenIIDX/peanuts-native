@@ -92,7 +92,7 @@ public final class LocalProfileActivity extends Activity {
 
     private void buildUi() {
         ScrollView sv = new ScrollView(this);
-        sv.setBackgroundColor(0xFF0F1115);
+        sv.setBackgroundColor(0xFF0E1014);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -102,36 +102,36 @@ public final class LocalProfileActivity extends Activity {
         // Header
         TextView title = new TextView(this);
         title.setText("Create game profile");
-        title.setTextColor(0xFFF3F4F6);
+        title.setTextColor(0xFFF1F5F9);
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView sub = new TextView(this);
         sub.setText("Generate a full profile + shader tables from an NSP/XCI and add it straight into Peanuts Native.");
-        sub.setTextColor(0xFF9CA3AF);
+        sub.setTextColor(0xFF94A3B8);
         sub.setTextSize(13);
         sub.setPadding(0, dp(4), 0, dp(18));
         root.addView(sub);
 
         // Step 1: Keys
         LinearLayout c1 = card(root);
-        c1.addView(label("1. Switch keys (prod.keys)", 0xFFF3F4F6, 15, true));
-        keysText = label("Checking…", 0xFF9CA3AF, 12, false);
+        c1.addView(label("1. Switch keys (prod.keys)", 0xFFF1F5F9, 15, true));
+        keysText = label("Checking…", 0xFF94A3B8, 12, false);
         keysText.setPadding(0, dp(4), 0, 0);
         c1.addView(keysText);
 
         // Step 2: Files
         LinearLayout c2 = card(root);
-        c2.addView(label("2. Game files (.nsp / .xci)", 0xFFF3F4F6, 15, true));
-        Button pickBase = pillButton("Select base NSP / XCI", 0xFF1E222B, 0xFFF4B860, 0xFF3A3122);
+        c2.addView(label("2. Game files (.nsp / .xci)", 0xFFF1F5F9, 15, true));
+        Button pickBase = pillButton("Select base NSP / XCI", 0xFF1E2430, 0xFFF59E0B, 0xFF3A3122);
         pickBase.setOnClickListener(v -> openFile(REQ_BASE));
         c2.addView(pickBase, lpTop(10));
-        baseText = label("No base file selected", 0xFF9CA3AF, 12, false);
+        baseText = label("No base file selected", 0xFF94A3B8, 12, false);
         baseText.setPadding(0, dp(4), 0, 0);
         c2.addView(baseText);
 
-        Button pickUpd = pillButton("Add update NSP (optional)", 0xFF1E222B, 0xFF9CA3AF, 0xFF262B36);
+        Button pickUpd = pillButton("Add update NSP (optional)", 0xFF1E2430, 0xFF94A3B8, 0xFF262C38);
         pickUpd.setOnClickListener(v -> openFile(REQ_UPDATE));
         c2.addView(pickUpd, lpTop(10));
         updateText = label("None", 0xFF6B7280, 12, false);
@@ -142,7 +142,7 @@ public final class LocalProfileActivity extends Activity {
         previewCard = new LinearLayout(this);
         previewCard.setOrientation(LinearLayout.HORIZONTAL);
         previewCard.setGravity(Gravity.CENTER_VERTICAL);
-        previewCard.setBackground(roundBg(0xFF1E222B, 14, 0xFF262B36));
+        previewCard.setBackground(roundBg(0xFF1E2430, 14, 0xFF262C38));
         previewCard.setPadding(dp(12), dp(12), dp(12), dp(12));
         previewCard.setVisibility(View.GONE);
         iconView = new ImageView(this);
@@ -151,8 +151,8 @@ public final class LocalProfileActivity extends Activity {
         LinearLayout metaCol = new LinearLayout(this);
         metaCol.setOrientation(LinearLayout.VERTICAL);
         metaCol.setPadding(dp(12), 0, 0, 0);
-        gameTitleText = label("", 0xFFF3F4F6, 14, true);
-        gameMetaText = label("", 0xFFF4B860, 11, false);
+        gameTitleText = label("", 0xFFF1F5F9, 14, true);
+        gameMetaText = label("", 0xFFF59E0B, 11, false);
         gameMetaText.setTypeface(Typeface.MONOSPACE);
         metaCol.addView(gameTitleText);
         metaCol.addView(gameMetaText);
@@ -161,8 +161,8 @@ public final class LocalProfileActivity extends Activity {
 
         // Step 3: Build & Install
         LinearLayout c3 = card(root);
-        c3.addView(label("3. Generate & add to library", 0xFFF3F4F6, 15, true));
-        statusText = label("Ready when a game file is selected.", 0xFF9CA3AF, 12, false);
+        c3.addView(label("3. Generate & add to library", 0xFFF1F5F9, 15, true));
+        statusText = label("Ready when a game file is selected.", 0xFF94A3B8, 12, false);
         statusText.setPadding(0, dp(4), 0, dp(10));
         c3.addView(statusText);
 
@@ -171,13 +171,13 @@ public final class LocalProfileActivity extends Activity {
         progressBar.setProgress(0);
         c3.addView(progressBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8)));
 
-        Button toggleLog = pillButton("Show / hide log", 0xFF1E222B, 0xFF9CA3AF, 0xFF262B36);
+        Button toggleLog = pillButton("Show / hide log", 0xFF1E2430, 0xFF94A3B8, 0xFF262C38);
         toggleLog.setOnClickListener(v -> logContainer.setVisibility(logContainer.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         c3.addView(toggleLog, lpTop(12));
 
         logContainer = new LinearLayout(this);
         logContainer.setOrientation(LinearLayout.VERTICAL);
-        logContainer.setBackground(roundBg(0xFF0A0C10, 10, 0xFF262B36));
+        logContainer.setBackground(roundBg(0xFF0A0C10, 10, 0xFF262C38));
         logContainer.setPadding(dp(10), dp(10), dp(10), dp(10));
         logContainer.setVisibility(View.GONE);
         logText = label("", 0xFFD1D5DB, 10, false);
@@ -186,7 +186,7 @@ public final class LocalProfileActivity extends Activity {
         c3.addView(logContainer, lpTop(8));
 
         // Primary action buttons
-        startBtn = pillButton("Generate & add profile", 0xFFF4B860, 0xFF1B1206, 0);
+        startBtn = pillButton("Generate & add profile", 0xFFF59E0B, 0xFF0E1014, 0);
         startBtn.setEnabled(false);
         startBtn.setAlpha(0.45f);
         startBtn.setOnClickListener(v -> {
@@ -195,7 +195,7 @@ public final class LocalProfileActivity extends Activity {
         });
         root.addView(startBtn, lpTop(16));
 
-        doneBtn = pillButton("Open library", 0xFF4ADE80, 0xFF0A1D12, 0);
+        doneBtn = pillButton("Open library", 0xFF10B981, 0xFF06281C, 0);
         doneBtn.setVisibility(View.GONE);
         doneBtn.setOnClickListener(v -> finish());
         root.addView(doneBtn, lpTop(10));
@@ -206,7 +206,7 @@ public final class LocalProfileActivity extends Activity {
     private LinearLayout card(LinearLayout parent) {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(roundBg(0xFF171A21, 18, 0xFF262B36));
+        c.setBackground(roundBg(0xFF161A22, 18, 0xFF262C38));
         c.setPadding(dp(16), dp(16), dp(16), dp(16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(14);
@@ -245,7 +245,7 @@ public final class LocalProfileActivity extends Activity {
         File k = PeanutsPrefs.keysFile(this);
         if (k != null && k.isFile() && k.length() > 0) {
             keysText.setText("Using Peanuts Native prod.keys (" + k.length() + " bytes)");
-            keysText.setTextColor(0xFF4ADE80);
+            keysText.setTextColor(0xFF10B981);
         } else {
             keysText.setText("Missing prod.keys — set it in Settings › Library › Keys first.");
             keysText.setTextColor(0xFFF87171);
@@ -291,11 +291,11 @@ public final class LocalProfileActivity extends Activity {
         if (req == REQ_BASE) {
             basePath = path;
             baseText.setText(displayName(u));
-            baseText.setTextColor(0xFFF3F4F6);
+            baseText.setTextColor(0xFFF1F5F9);
         } else if (req == REQ_UPDATE) {
             updatePath = path;
             updateText.setText(displayName(u));
-            updateText.setTextColor(0xFFF3F4F6);
+            updateText.setTextColor(0xFFF1F5F9);
         }
         reprobe();
     }
@@ -368,7 +368,7 @@ public final class LocalProfileActivity extends Activity {
         startBtn.setBackground(roundBg(0xFF2B1517, 12, 0xFFF87171));
         startBtn.setTextColor(0xFFF87171);
         progressBar.setProgress(2);
-        statusText.setTextColor(0xFF9CA3AF);
+        statusText.setTextColor(0xFF94A3B8);
         statusText.setText("Starting :pack worker…");
         logText.setText("");
 
@@ -454,10 +454,10 @@ public final class LocalProfileActivity extends Activity {
         running = false;
         ui.removeCallbacks(pollTask);
         statusText.setText(msg);
-        statusText.setTextColor(ok ? 0xFF4ADE80 : 0xFFF87171);
+        statusText.setTextColor(ok ? 0xFF10B981 : 0xFFF87171);
         startBtn.setText("Generate & add profile");
-        startBtn.setBackground(roundBg(0xFFF4B860, 12, 0));
-        startBtn.setTextColor(0xFF1B1206);
+        startBtn.setBackground(roundBg(0xFFF59E0B, 12, 0));
+        startBtn.setTextColor(0xFF0E1014);
         if (ok) {
             progressBar.setProgress(100);
             doneBtn.setVisibility(View.VISIBLE);

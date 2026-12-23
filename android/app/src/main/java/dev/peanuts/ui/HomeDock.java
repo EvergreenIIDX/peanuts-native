@@ -32,7 +32,7 @@ import java.util.function.Consumer;
  */
 final class HomeDock extends FrameLayout {
     private static final String TAG = "peanuts.home.dock";
-    private final LinearLayout bar, field;
+    private final LinearLayout row, bar, field;
     private final EditText edit;
     private ScrollView watched;
     private boolean away, finding;
@@ -64,14 +64,48 @@ final class HomeDock extends FrameLayout {
         setClipChildren(false);
         setClipToPadding(false);
         int p16 = PUi.dp(c, 16);
+        row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClipChildren(false);
+        row.setClipToPadding(false);
+
         bar = new LinearLayout(c);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER);
-        bar.setPadding(PUi.dp(c, 18), PUi.dp(c, 8), PUi.dp(c, 18), PUi.dp(c, 6));
+        bar.setPadding(PUi.dp(c, 14), PUi.dp(c, 8), PUi.dp(c, 14), PUi.dp(c, 6));
         bar.setBackground(ThemeParts.surface(c, ThemeParts.Part.CARD, PUi.col(c, R.color.bn_card), PUi.dp(c, 26), PUi.col(c, R.color.bn_card_stroke), Math.max(1, PUi.dp(c, 1))));
         bar.setElevation(PUi.dp(c, 6));
         HomeBar.lines(bar, 14);   // as Home's bar at the top: one capsule, a thin line between two buttons
-        addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        row.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout fab = new LinearLayout(c);
+        fab.setOrientation(LinearLayout.HORIZONTAL);
+        fab.setGravity(Gravity.CENTER);
+        fab.setPadding(PUi.dp(c, 14), PUi.dp(c, 12), PUi.dp(c, 16), PUi.dp(c, 12));
+        fab.setBackground(ThemeParts.pressable(c, ThemeParts.Part.BUTTON, PUi.col(c, R.color.bn_banana), PUi.dp(c, 999), 0, 0));
+        fab.setElevation(PUi.dp(c, 6));
+        fab.setClickable(true);
+        fab.setFocusable(true);
+        fab.setContentDescription("Créer un profil de jeu (NSP / XCI)");
+        ImageView fabIcon = new ImageView(c);
+        fabIcon.setImageDrawable(PUi.icon(c, R.drawable.pi_add, R.color.bn_on_banana));
+        fabIcon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        fab.addView(fabIcon, new LinearLayout.LayoutParams(PUi.dp(c, 18), PUi.dp(c, 18)));
+        TextView fabLabel = PUi.text(c, "Profil NSP", 13, R.color.bn_on_banana, 700);
+        fabLabel.setSingleLine(true);
+        fabLabel.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp.setMarginStart(PUi.dp(c, 6));
+        fab.addView(fabLabel, flp);
+        fab.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> {
+            v.getContext().startActivity(new android.content.Intent(v.getContext(), LocalProfileActivity.class));
+        }));
+        LinearLayout.LayoutParams fabLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fabLp.setMarginStart(PUi.dp(c, 10));
+        row.addView(fab, fabLp);
+
+        addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
 
         field = new LinearLayout(c);
         field.setOrientation(LinearLayout.HORIZONTAL);
@@ -170,19 +204,19 @@ final class HomeDock extends FrameLayout {
     private void away(boolean go) {
         if (go == away) return;
         away = go;
-        bar.animate().cancel();
+        row.animate().cancel();
         if (!Motion.on()) {   // reduced motion: it fades
-            bar.setTranslationY(0);
-            bar.animate().alpha(go ? 0f : 1f).setDuration(go ? Motion.EXIT : Motion.ENTER).setInterpolator(Motion.OUT)
-                    .withEndAction(() -> bar.setVisibility(away ? INVISIBLE : VISIBLE));
-            if (!go) bar.setVisibility(VISIBLE);
+            row.setTranslationY(0);
+            row.animate().alpha(go ? 0f : 1f).setDuration(go ? Motion.EXIT : Motion.ENTER).setInterpolator(Motion.OUT)
+                    .withEndAction(() -> row.setVisibility(away ? INVISIBLE : VISIBLE));
+            if (!go) row.setVisibility(VISIBLE);
             return;
         }
-        bar.setAlpha(1f);
-        bar.setVisibility(VISIBLE);
-        float out = bar.getHeight() + getPaddingBottom() + PUi.dp(getContext(), 8);
-        bar.animate().translationY(go ? out : 0).setDuration(go ? 200 : 240).setInterpolator(go ? Motion.IN : Motion.OUT)
-                .withEndAction(() -> bar.setVisibility(away ? INVISIBLE : VISIBLE));
+        row.setAlpha(1f);
+        row.setVisibility(VISIBLE);
+        float out = row.getHeight() + getPaddingBottom() + PUi.dp(getContext(), 8);
+        row.animate().translationY(go ? out : 0).setDuration(go ? 200 : 240).setInterpolator(go ? Motion.IN : Motion.OUT)
+                .withEndAction(() -> row.setVisibility(away ? INVISIBLE : VISIBLE));
     }
 
     // ---- The tabs stay at the top ----
@@ -233,7 +267,7 @@ final class HomeDock extends FrameLayout {
         this.closed = closed;
         finding = true;
         away(false);
-        bar.setVisibility(GONE);
+        row.setVisibility(GONE);
         field.setVisibility(VISIBLE);
         if (Motion.on()) { field.setAlpha(0f); field.setScaleX(0.92f); field.animate().alpha(1f).scaleX(1f).setDuration(Motion.ENTER).setInterpolator(Motion.OUT); }
         edit.requestFocus();
@@ -250,9 +284,9 @@ final class HomeDock extends FrameLayout {
         hideKeyboard();
         edit.clearFocus();
         field.setVisibility(GONE);
-        bar.setVisibility(VISIBLE);
-        bar.setAlpha(1f);
-        bar.setTranslationY(0);
+        row.setVisibility(VISIBLE);
+        row.setAlpha(1f);
+        row.setTranslationY(0);
         away = false;
         Runnable r = closed;
         closed = null; typed = null;

@@ -427,6 +427,9 @@ public final class Library {
             t.setVisibility(View.GONE);
             bar.addView(t);
         }
+        HomeBar.Item addProfile = HomeBar.item(a, R.drawable.pi_add, "Profil NSP", "Créer un profil de jeu (NSP / XCI)", null,
+                Haptics.on(Haptics.Word.CLICK, v -> a.startActivity(new android.content.Intent(a, LocalProfileActivity.class))));
+        bar.addView(addProfile);
         bar.addView(UpdateHint.button(a));   // a newer version of the app, where its download is
         return bar;
     }
