@@ -79,7 +79,7 @@ public final class LocalProfileService extends Service {
     private Notification notif(String text, int pct) {
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(android.R.drawable.stat_sys_download)
-                .setContentTitle("Creating game profile")
+                .setContentTitle("Evergreen Forge — Profil")
                 .setContentText(text)
                 .setOngoing(true)
                 .setProgress(100, Math.max(0, Math.min(100, pct)), pct <= 0)
@@ -117,33 +117,41 @@ public final class LocalProfileService extends Service {
             if (outZip.exists()) outZip.delete();
             Files.write(log.toPath(), new byte[0]);
 
-            writeStatus("exefs", 5, "Extracting ExeFS (zero RomFS copy)…", "");
-            Native.cancel(false);
-            if (Native.keys(keys) != 0) throw new IllegalStateException("Invalid prod.keys: " + Native.lastError());
-            String[] inputs = upd != null && !upd.isEmpty() ? new String[]{base, upd} : new String[]{base};
-            int rcEx = Native.extractExefs(direct.getAbsolutePath(), inputs, tid.toLowerCase(java.util.Locale.ROOT), (step, done, total) -> {
-                int p = total > 0 ? 5 + (int) ((done * 10L) / total) : 8;
-                writeStatus("exefs", p, "Extracting " + step + "…", "");
-            });
-            if (cancelled.get()) { writeStatus("error", 0, "Cancelled.", ""); return; }
-            if (rcEx != 0) throw new IllegalStateException("ExeFS extraction failed: " + Native.lastError());
+            boolean isNup = base != null && base.toLowerCase(java.util.Locale.ROOT).endsWith(".nup");
+            String sourceArg;
+            if (isNup) {
+                writeStatus("exefs", 8, "Using .nup directly (no decryption, zero RomFS copy)…", "");
+                sourceArg = base;
+            } else {
+                writeStatus("exefs", 5, "Extracting ExeFS (zero RomFS copy)…", "");
+                Native.cancel(false);
+                if (Native.keys(keys) != 0) throw new IllegalStateException("Invalid prod.keys: " + Native.lastError());
+                String[] inputs = upd != null && !upd.isEmpty() ? new String[]{base, upd} : new String[]{base};
+                int rcEx = Native.extractExefs(direct.getAbsolutePath(), inputs, tid.toLowerCase(java.util.Locale.ROOT), (step, done, total) -> {
+                    int p = total > 0 ? 5 + (int) ((done * 10L) / total) : 8;
+                    writeStatus("exefs", p, "Extracting " + step + "…", "");
+                });
+                if (cancelled.get()) { writeStatus("error", 0, "Cancelled.", ""); return; }
+                if (rcEx != 0) throw new IllegalStateException("ExeFS extraction failed: " + Native.lastError());
+                sourceArg = direct.getAbsolutePath();
+            }
 
             writeStatus("survey", 16, "Starting embedded Python 3.14…", "");
             PackEngine e = PackEngine.create(this);
             engine = e;
             PackEngine.setenv("DM_NXIMPORT_LIB", getApplicationInfo().nativeLibraryDir + "/libnximport.so");
-            PackEngine.setenv("DM_NX_KEYS", keys);
+            if (keys != null && !keys.isEmpty()) PackEngine.setenv("DM_NX_KEYS", keys);
             PackEngine.setenv("PYTHONUNBUFFERED", "1");
             PackEngine.setenv("PYTHONDONTWRITEBYTECODE", "1");
 
             File statusFile = new File(root, "status.tsv");
             String[] argv = new String[]{
-                    direct.getAbsolutePath(),
+                    sourceArg,
                     outZip.getAbsolutePath(),
                     tid,
                     name == null || name.isEmpty() ? tid : name,
                     Long.toString(ver),
-                    keys,
+                    keys == null ? "" : keys,
                     statusFile.getAbsolutePath()
             };
             int pyRc = e.run("peanuts/tools/profile_builder.py", argv, log.getAbsolutePath());

@@ -88,12 +88,12 @@ final class HomeDock extends FrameLayout {
         fab.setElevation(PUi.dp(c, 6));
         fab.setClickable(true);
         fab.setFocusable(true);
-        fab.setContentDescription("Créer un profil de jeu (NSP / XCI)");
+        fab.setContentDescription("Créer un profil de jeu (NSP / XCI / NUP)");
         ImageView fabIcon = new ImageView(c);
         fabIcon.setImageDrawable(PUi.icon(c, R.drawable.pi_add, R.color.bn_on_banana));
         fabIcon.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         fab.addView(fabIcon, new LinearLayout.LayoutParams(PUi.dp(c, 18), PUi.dp(c, 18)));
-        TextView fabLabel = PUi.text(c, "Profil NSP", 13, R.color.bn_on_banana, 700);
+        TextView fabLabel = PUi.text(c, "Profil", 13, R.color.bn_on_banana, 700);
         fabLabel.setSingleLine(true);
         fabLabel.setIncludeFontPadding(false);
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

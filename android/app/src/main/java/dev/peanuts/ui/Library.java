@@ -456,25 +456,25 @@ public final class Library {
         LinearLayout titleRow = new LinearLayout(c);
         titleRow.setOrientation(LinearLayout.HORIZONTAL);
         titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView word = PUi.text(c, "FORGE", 19, R.color.bn_text, 800);
-        word.setLetterSpacing(0.08f);
+        TextView word = PUi.text(c, "EVERGREEN FORGE", 16, R.color.bn_text, 800);
+        word.setLetterSpacing(0.05f);
         word.setSingleLine(true);
         word.setIncludeFontPadding(false);
         word.setAccessibilityHeading(true);
         titleRow.addView(word);
 
-        TextView badge = PUi.text(c, "CUSTOM", 10, R.color.bn_accent, 700);
+        TextView badge = PUi.text(c, "FORK", 9, R.color.bn_accent, 700);
         badge.setSingleLine(true);
         badge.setIncludeFontPadding(false);
-        badge.setLetterSpacing(0.05f);
-        badge.setPadding(PUi.dp(c, 6), PUi.dp(c, 2), PUi.dp(c, 6), PUi.dp(c, 2));
+        badge.setLetterSpacing(0.06f);
+        badge.setPadding(PUi.dp(c, 5), PUi.dp(c, 2), PUi.dp(c, 5), PUi.dp(c, 2));
         badge.setBackground(PUi.round((PUi.col(c, R.color.bn_banana) & 0x00FFFFFF) | 0x26000000, PUi.dp(c, 6), 0, 0));
         LinearLayout.LayoutParams blp = PUi.wrap();
-        blp.setMarginStart(PUi.dp(c, 7));
+        blp.setMarginStart(PUi.dp(c, 6));
         titleRow.addView(badge, blp);
         left.addView(titleRow);
 
-        forgeStats = PUi.text(c, "Chargement…", 12, R.color.bn_text_2, 500);
+        forgeStats = PUi.text(c, "Fork de Peanuts Native", 11, R.color.bn_text_2, 500);
         forgeStats.setSingleLine(true);
         forgeStats.setIncludeFontPadding(false);
         LinearLayout.LayoutParams slp = PUi.wrap();
@@ -586,6 +586,7 @@ public final class Library {
         if (t != null) {
             i.putExtra("title_id", t.titleId);
             i.putExtra("name", t.name == null ? "" : t.name);
+            i.putExtra("version", t.version());
             if (t.base != null && t.base.file != null && t.base.file.isFile()) {
                 i.putExtra("base_path", t.base.file.getAbsolutePath());
             }

@@ -37,6 +37,38 @@ def write_status(status_path: Path | None, stage: str, pct: int, msg: str, extra
         pass
 
 
+def extract_nup_exefs(nup_path: Path, ver_dec: int, out_dir: Path) -> tuple[Path, str, str, str, int]:
+    """Extracts only exefs/ (and control.nacp if present) from a .nup without copying RomFS."""
+    import nup as _nup
+    n = _nup.Nup(str(nup_path))
+    pkg = None
+    if ver_dec > 0:
+        for p in n.packages:
+            if p.kind == _nup.UPDATE and p.version == ver_dec:
+                pkg = p
+                break
+    if pkg is None:
+        pkg = n.default()
+    if pkg.exefs == _nup.NONE:
+        raise FileNotFoundError(f"No exefs inside {nup_path}:{pkg.selector()}")
+    exefs_dir = out_dir / "exefs"
+    shutil.rmtree(out_dir, ignore_errors=True)
+    exefs_dir.mkdir(parents=True, exist_ok=True)
+    for name, node in n.children(pkg.exefs):
+        if not n.is_dir(node):
+            (exefs_dir / name).write_bytes(n.read(node))
+    # Optional control.nacp for display version
+    nacp_node = n.lookup(('pkg', pkg.index), 'control.nacp')
+    if nacp_node is not None and not n.is_dir(nacp_node):
+        (out_dir / "control.nacp").write_bytes(n.read(nacp_node))
+    disp = read_display_version(out_dir, "?")
+    tid_hex = f"{pkg.title_id:016X}"
+    if pkg.kind == _nup.UPDATE:
+        tid_hex = f"{(pkg.title_id & ~0xFFF):016X}"
+    romfs_spec = f"{nup_path}:{pkg.selector()}/romfs"
+    return exefs_dir, romfs_spec, disp, tid_hex, int(pkg.version)
+
+
 def find_ver_dir(direct_dir: Path, ver_dec: int) -> Path:
     if ver_dec > 0:
         cand = direct_dir / "updates" / str(ver_dec)
@@ -208,20 +240,32 @@ def main() -> int:
         if p not in sys.path:
             sys.path.insert(0, p)
 
-    ver_dir = find_ver_dir(direct_dir, ver_dec)
-    exefs_dir = ver_dir / "exefs"
-    manifest = direct_dir / "nsp-direct.tsv"
-    if not manifest.is_file():
-        write_status(status_path, "error", 0, f"Manifest missing: {manifest}")
-        return 1
-
-    disp_ver = read_display_version(ver_dir, "?")
-    romfs_spec = f"{manifest}:romfs"
+    is_nup = direct_dir.is_file() and direct_dir.suffix.lower() == ".nup"
+    if is_nup:
+        work_dir = out_zip.parent / f"work_{title_id}" / "profile_work"
+        nup_meta_dir = work_dir / "nup_meta"
+        write_status(status_path, "exefs", 10, "Reading ExeFS from .nup (zero RomFS copy)...")
+        exefs_dir, romfs_spec, disp_ver, nup_tid, nup_ver = extract_nup_exefs(direct_dir, ver_dec, nup_meta_dir)
+        if not re.fullmatch(r"[0-9A-F]{16}", title_id):
+            title_id = nup_tid
+        if ver_dec <= 0 and nup_ver > 0:
+            ver_dec = nup_ver
+        print(f"[INFO] NUP source={direct_dir} pkg={romfs_spec} tid={title_id} ver={ver_dec} ({disp_ver})", flush=True)
+    else:
+        ver_dir = find_ver_dir(direct_dir, ver_dec)
+        exefs_dir = ver_dir / "exefs"
+        manifest = direct_dir / "nsp-direct.tsv"
+        if not manifest.is_file():
+            write_status(status_path, "error", 0, f"Manifest missing: {manifest}")
+            return 1
+        disp_ver = read_display_version(ver_dir, "?")
+        romfs_spec = f"{manifest}:romfs"
+        work_dir = direct_dir.parent / "profile_work"
 
     write_status(status_path, "survey", 18, "Checking ARM64 and reading ExeFS...")
     import profile_guess as pg
     if not pg.aarch64(exefs_dir / "main.npdm"):
-        write_status(status_path, "error", 0, "32-bit (ARM32) game: unsupported by Peanuts Native (ARM64 required).")
+        write_status(status_path, "error", 0, "32-bit (ARM32) game: unsupported (ARM64 required).")
         return 3
 
     write_status(status_path, "survey", 28, "Analyzing engine, SDK and memory layout...")
@@ -230,7 +274,6 @@ def main() -> int:
     romfs_marker = pick_romfs_marker(romfs_spec)
     print(f"[INFO] SDK={facts.get('sdk', '?')} sysres={facts.get('sysres', 0) // (1 << 20)}MB modules={guesses.get('modules', ('?', ''))[0]}", flush=True)
 
-    work_dir = direct_dir.parent / "profile_work"
     games_root = work_dir / "games"
     prof_dir = games_root / title_id
     pkg_dir = work_dir / "split_pkg"
@@ -328,7 +371,7 @@ def main() -> int:
         "format\t1",
         f"title_id\t{title_id}",
         f"version\tlocal-v{ver_dec}",
-        "source\tOn-device local profile builder",
+        f"source\tEvergreen Forge local profile builder",
         f"index\t{index_row}",
     ]
     out_zip.parent.mkdir(parents=True, exist_ok=True)

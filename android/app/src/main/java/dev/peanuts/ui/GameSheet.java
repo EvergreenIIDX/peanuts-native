@@ -422,7 +422,7 @@ public final class GameSheet {
         }
         if (unknown()) {
             PUi.add(box, info(Upstream.profileMissing(title.titleId, title.name)), 4);
-            Button mk = PUi.button(a, "Créer un profil (NSP / XCI)", PUi.Kind.PRIMARY,
+            Button mk = PUi.button(a, "Créer un profil (NSP / XCI / NUP)", PUi.Kind.PRIMARY,
                     Haptics.on(Haptics.Word.CLICK, v -> Library.launchProfileBuilder(a, title)));
             PUi.add(box, mk, 12, PUi.wrap());
             return;
@@ -651,7 +651,7 @@ public final class GameSheet {
     private void promoteCard() {
         boolean promoted = ProfilePromoter.isPromoted(a, titleId);
         LinearLayout c = card();
-        c.addView(PUi.text(a, "Profil local — Atelier Forge", 16, R.color.bn_text, 700));
+        c.addView(PUi.text(a, "Profil local — Evergreen Forge", 16, R.color.bn_text, 700));
         TextView state = PUi.small(a, promoted
                 ? "Marqué pour être inclus automatiquement dans la prochaine mise à jour (fichiers texte du profil uniquement)."
                 : "Ce jeu tourne avec un profil généré localement. S'il fonctionne bien, tu peux l'inclure dans la prochaine mise à jour de l'application.");

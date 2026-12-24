@@ -138,7 +138,7 @@ public final class ProfilePromoter {
             if (line.startsWith("build\t")) { buildLine = line.replace('\t', ' '); break; }
         }
         String md = "# " + (gameName == null || gameName.isEmpty() ? id : gameName) + " (`" + id + "`)\n\n"
-                + "Profil généré localement via l'atelier Forge et marqué comme fonctionnel.\n\n"
+                + "Profil généré localement via Evergreen Forge (fork Peanuts Native) et marqué comme fonctionnel.\n\n"
                 + "- **Build** : `" + buildLine + "`\n"
                 + "- **Appareil** : " + Build.MANUFACTURER + " " + Build.MODEL + " (Android API " + Build.VERSION.SDK_INT + ")\n"
                 + "- **Date** : " + date + "\n";

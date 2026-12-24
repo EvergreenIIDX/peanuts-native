@@ -103,7 +103,7 @@ jobs:
           ./gradlew apk \
             -PnxApp=peanuts \
             -PnxAppId=peanutscustom \
-            -PnxLabel="Peanuts Custom" \
+            -PnxLabel="Evergreen Forge" \
             -PnxPackEngine=native \
             -PnxPackStage="$RUNNER_TEMP/stage-work/stage" \
             -PnxGames="$ALL_GAMES"

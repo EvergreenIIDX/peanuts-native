@@ -77,6 +77,12 @@ public final class LocalProfileActivity extends Activity {
         if (intent == null) return;
         String bp = intent.getStringExtra("base_path");
         String up = intent.getStringExtra("update_path");
+        String tid = intent.getStringExtra("title_id");
+        String nm = intent.getStringExtra("name");
+        long ver = intent.getLongExtra("version", 0L);
+        if (tid != null && !tid.isEmpty()) probedTid = tid.toUpperCase(Locale.ROOT);
+        if (nm != null && !nm.isEmpty()) probedName = nm;
+        if (ver > 0) probedVer = ver;
         if (bp != null && new File(bp).isFile()) {
             basePath = bp;
             baseText.setText(new File(bp).getName());
@@ -119,14 +125,14 @@ public final class LocalProfileActivity extends Activity {
 
         // Header
         TextView title = new TextView(this);
-        title.setText("Profil NSP — Forge");
+        title.setText("Evergreen Forge — Profil");
         title.setTextColor(0xFFF1F5F9);
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Génère un profil complet + tables de shaders depuis un NSP/XCI et l'ajoute directement à ta bibliothèque.");
+        sub.setText("Génère un profil complet + tables de shaders depuis un NSP / XCI / NUP et l'ajoute directement à ta bibliothèque.");
         sub.setTextColor(0xFF94A3B8);
         sub.setTextSize(13);
         sub.setPadding(0, dp(4), 0, dp(18));
@@ -134,15 +140,15 @@ public final class LocalProfileActivity extends Activity {
 
         // Step 1: Keys
         LinearLayout c1 = card(root);
-        c1.addView(label("1. Clés Switch (prod.keys)", 0xFFF1F5F9, 15, true));
+        c1.addView(label("1. Clés Switch (optionnel pour .nup)", 0xFFF1F5F9, 15, true));
         keysText = label("Vérification…", 0xFF94A3B8, 12, false);
         keysText.setPadding(0, dp(4), 0, 0);
         c1.addView(keysText);
 
         // Step 2: Files
         LinearLayout c2 = card(root);
-        c2.addView(label("2. Fichiers du jeu (.nsp / .xci)", 0xFFF1F5F9, 15, true));
-        Button pickBase = pillButton("Choisir le NSP / XCI de base", 0xFF1E2430, 0xFFF59E0B, 0xFF3A3122);
+        c2.addView(label("2. Fichiers du jeu (.nsp / .xci / .nup)", 0xFFF1F5F9, 15, true));
+        Button pickBase = pillButton("Choisir le NSP / XCI / NUP de base", 0xFF1E2430, 0xFFF59E0B, 0xFF3A3122);
         pickBase.setOnClickListener(v -> openFile(REQ_BASE));
         c2.addView(pickBase, lpTop(10));
         baseText = label("Aucun fichier de base sélectionné", 0xFF94A3B8, 12, false);
@@ -328,8 +334,32 @@ public final class LocalProfileActivity extends Activity {
     }
 
     private void reprobe() {
+        if (basePath == null) return;
+        if (basePath.toLowerCase(Locale.ROOT).endsWith(".nup")) {
+            File nf = new File(basePath);
+            if (probedTid == null || !probedTid.matches("[0-9A-Fa-f]{16}")) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9A-Fa-f]{16})").matcher(nf.getName());
+                if (m.find()) probedTid = m.group(1).toUpperCase(Locale.ROOT);
+                else probedTid = "0000000000000000";
+            }
+            if (probedName == null || probedName.isEmpty()) {
+                String n = nf.getName();
+                probedName = n.substring(0, n.length() - 4);
+            }
+            probedSize = nf.length();
+            previewCard.setVisibility(View.VISIBLE);
+            gameTitleText.setText(probedName);
+            double gb = probedSize / (1024.0 * 1024.0 * 1024.0);
+            gameMetaText.setText(String.format(Locale.ROOT, "%s · .nup · %.2f Go", probedTid, gb));
+            keysText.setText("Fichier .nup déjà décrypté — prod.keys non requis.");
+            keysText.setTextColor(0xFF10B981);
+            startBtn.setEnabled(true);
+            startBtn.setAlpha(1f);
+            statusText.setText("Prêt à générer le profil & les tables de shaders depuis le .nup.");
+            return;
+        }
         File k = PeanutsPrefs.keysFile(this);
-        if (basePath == null || k == null || !k.isFile()) return;
+        if (k == null || !k.isFile()) return;
         statusText.setText("Reading game metadata…");
         new Thread(() -> {
             try {
@@ -387,7 +417,8 @@ public final class LocalProfileActivity extends Activity {
 
     private void startBuild() {
         File k = PeanutsPrefs.keysFile(this);
-        if (basePath == null || probedTid == null || k == null || !k.isFile()) return;
+        boolean isNup = basePath != null && basePath.toLowerCase(Locale.ROOT).endsWith(".nup");
+        if (basePath == null || probedTid == null || (!isNup && (k == null || !k.isFile()))) return;
         running = true;
         imported = false;
         doneBtn.setVisibility(View.GONE);
@@ -406,7 +437,7 @@ public final class LocalProfileActivity extends Activity {
         svc.putExtra("title_id", probedTid);
         svc.putExtra("name", probedName);
         svc.putExtra("version", probedVer);
-        svc.putExtra("keys", k.getAbsolutePath());
+        svc.putExtra("keys", k != null && k.isFile() ? k.getAbsolutePath() : "");
         svc.putExtra("base", basePath);
         if (updatePath != null) svc.putExtra("update", updatePath);
         startForegroundService(svc);
@@ -456,7 +487,7 @@ public final class LocalProfileActivity extends Activity {
     }
 
     private void installKitOnTheFly(String zipPath, String doneMsg) {
-        statusText.setText("Adding profile to Peanuts Native…");
+        statusText.setText("Ajout du profil à Evergreen Forge…");
         new Thread(() -> {
             try {
                 File z = new File(zipPath);
