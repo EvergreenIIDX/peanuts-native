@@ -422,6 +422,9 @@ public final class GameSheet {
         }
         if (unknown()) {
             PUi.add(box, info(Upstream.profileMissing(title.titleId, title.name)), 4);
+            Button mk = PUi.button(a, "Créer un profil (NSP / XCI)", PUi.Kind.PRIMARY,
+                    Haptics.on(Haptics.Word.CLICK, v -> Library.launchProfileBuilder(a, title)));
+            PUi.add(box, mk, 12, PUi.wrap());
             return;
         }
         Library lib = Library.now();
@@ -441,6 +444,7 @@ public final class GameSheet {
         if (ready && !building) {
             UpdateFound.Found f = found();
             if (f != null) foundCard(f);
+            if (dev.peanuts.build.Kits.isUnsigned(a, titleId)) promoteCard();
             rebuild();
         }
         // the game files
@@ -641,6 +645,22 @@ public final class GameSheet {
         PUi.add(c, buttons, 12);
         PUi.add(box, c, gap());
         explain(c, () -> show(start("found", "update", what, UpdateFound.ask(f, name), null), keys(new String[] {"A", "Build with it"}, new String[] {"Y", "Play"}, new String[] {"B", "Back"})));
+    }
+
+    /** Local unsigned profile card: lets the player include a working game in the next app update */
+    private void promoteCard() {
+        boolean promoted = ProfilePromoter.isPromoted(a, titleId);
+        LinearLayout c = card();
+        c.addView(PUi.text(a, "Profil local — Atelier Forge", 16, R.color.bn_text, 700));
+        TextView state = PUi.small(a, promoted
+                ? "Marqué pour être inclus automatiquement dans la prochaine mise à jour (fichiers texte du profil uniquement)."
+                : "Ce jeu tourne avec un profil généré localement. S'il fonctionne bien, tu peux l'inclure dans la prochaine mise à jour de l'application.");
+        if (promoted) state.setTextColor(PUi.col(a, R.color.bn_leaf));
+        PUi.add(c, state, 4);
+        Button b = PUi.button(a, promoted ? "Gérer l'inclusion MAJ" : "Inclure dans la prochaine MAJ", PUi.Kind.TONAL,
+                Haptics.on(Haptics.Word.CLICK, v -> ProfilePromoter.openDialog(a, titleId, title != null ? title.name : titleId, this::refresh)));
+        PUi.add(c, b, 12, PUi.wrap());
+        PUi.add(box, c, gap());
     }
 
     /**

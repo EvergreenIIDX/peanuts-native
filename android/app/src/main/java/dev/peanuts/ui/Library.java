@@ -568,6 +568,38 @@ public final class Library {
         if (!current.scanning) current.scan();
     }
 
+    /** Opens a Forge dialog when tapping an unsupported game, offering to generate its local profile right away */
+    private void offerCreateProfile(LibraryScanner.Title t, Runnable fallbackSheet) {
+        String label = t.name == null || t.name.isEmpty() ? t.titleId : t.name;
+        new Sheet(a)
+                .setTitle(label)
+                .setMessage("Ce jeu n'a pas encore de profil compatible dans l'application. Veux-tu créer un profil local automatiquement depuis tes fichiers ?")
+                .setPositiveButton("Créer un profil", (d, w) -> launchProfileBuilder(a, t))
+                .setNeutralButton("Détails", (d, w) -> { if (fallbackSheet != null) fallbackSheet.run(); })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    /** Launches LocalProfileActivity pre-filled with the selected game's base & newest update files when available */
+    static void launchProfileBuilder(Activity a, LibraryScanner.Title t) {
+        android.content.Intent i = new android.content.Intent(a, LocalProfileActivity.class);
+        if (t != null) {
+            i.putExtra("title_id", t.titleId);
+            i.putExtra("name", t.name == null ? "" : t.name);
+            if (t.base != null && t.base.file != null && t.base.file.isFile()) {
+                i.putExtra("base_path", t.base.file.getAbsolutePath());
+            }
+            if (t.updates != null && !t.updates.isEmpty()) {
+                LibraryScanner.Source best = null;
+                for (LibraryScanner.Source u : t.updates) {
+                    if (u.file != null && u.file.isFile() && (best == null || u.version > best.version)) best = u;
+                }
+                if (best != null) i.putExtra("update_path", best.file.getAbsolutePath());
+            }
+        }
+        a.startActivity(i);
+    }
+
     /** The game sheet of a title (MainActivity's Manage › Build again, a cover's tap): the scanned title, else one made from upstream's list entry */
     static void openSheet(Activity a, String titleId) { GameSheet.open(a, titleId); }
 
@@ -2382,6 +2414,7 @@ public final class Library {
         if (k.building) { k.tap = () -> BuildsPage.open(a, r.id()); k.hold = manageOrSheet; }   // Builds shows it (its steps, its place, why it stopped); hold: its page's Build area says it too
         else if (st == READY) { UpdateFound.Found f = k.found; k.tap = k.askFound ? () -> askFound(r, f) : k.kitFix ? () -> askKitFix(r) : k.plays ? () -> play(r) : () -> sheet(r.title); k.hold = manageOrSheet; }
         else if (st == BUILD) { k.tap = r.title != null ? () -> sheet(r.title) : () -> toPage(r, null); k.hold = k.tap; }
+        else if (r.title != null && r.title.base != null) { k.tap = () -> offerCreateProfile(r.title, manageOrSheet); k.hold = manageOrSheet; }
         else { k.tap = manageOrSheet; k.hold = manageOrSheet; }   // listed: Banana's Manage (the sentence, Remove from list); scanned: the sheet (Profile.missing's sentence)
         k.frame = cover;
         return k;

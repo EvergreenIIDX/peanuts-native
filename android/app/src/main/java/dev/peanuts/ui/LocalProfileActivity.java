@@ -55,7 +55,7 @@ public final class LocalProfileActivity extends Activity {
     private ImageView iconView;
     private LinearLayout previewCard, logContainer;
     private ProgressBar progressBar;
-    private Button startBtn, doneBtn;
+    private Button startBtn, doneBtn, promoteBtn;
 
     private final Runnable pollTask = new Runnable() {
         @Override public void run() {
@@ -70,6 +70,24 @@ public final class LocalProfileActivity extends Activity {
         super.onCreate(savedInstanceState);
         buildUi();
         refreshKeys();
+        applyPrefill(getIntent());
+    }
+
+    private void applyPrefill(Intent intent) {
+        if (intent == null) return;
+        String bp = intent.getStringExtra("base_path");
+        String up = intent.getStringExtra("update_path");
+        if (bp != null && new File(bp).isFile()) {
+            basePath = bp;
+            baseText.setText(new File(bp).getName());
+            baseText.setTextColor(0xFFF1F5F9);
+        }
+        if (up != null && new File(up).isFile()) {
+            updatePath = up;
+            updateText.setText(new File(up).getName());
+            updateText.setTextColor(0xFFF1F5F9);
+        }
+        if (basePath != null) reprobe();
     }
 
     @Override
@@ -199,6 +217,13 @@ public final class LocalProfileActivity extends Activity {
         doneBtn.setVisibility(View.GONE);
         doneBtn.setOnClickListener(v -> finish());
         root.addView(doneBtn, lpTop(10));
+
+        promoteBtn = pillButton("Inclure dans la prochaine MAJ", 0xFF1E2430, 0xFFF59E0B, 0xFF3A3122);
+        promoteBtn.setVisibility(View.GONE);
+        promoteBtn.setOnClickListener(v -> {
+            if (probedTid != null) ProfilePromoter.openDialog(this, probedTid, probedName, null);
+        });
+        root.addView(promoteBtn, lpTop(10));
 
         setContentView(sv);
         getWindow().setStatusBarColor(0xFF0E1014);
@@ -366,6 +391,7 @@ public final class LocalProfileActivity extends Activity {
         running = true;
         imported = false;
         doneBtn.setVisibility(View.GONE);
+        promoteBtn.setVisibility(View.GONE);
         startBtn.setText("Cancel");
         startBtn.setBackground(roundBg(0xFF2B1517, 12, 0xFFF87171));
         startBtn.setTextColor(0xFFF87171);
@@ -463,6 +489,7 @@ public final class LocalProfileActivity extends Activity {
         if (ok) {
             progressBar.setProgress(100);
             doneBtn.setVisibility(View.VISIBLE);
+            promoteBtn.setVisibility(View.VISIBLE);
         }
     }
 }

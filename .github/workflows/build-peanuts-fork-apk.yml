@@ -84,12 +84,29 @@ jobs:
         working-directory: android/app
         run: |
           chmod +x gradlew
+          ALL_GAMES="$(grep '^nxGames=' gradle.properties | cut -d= -f2- | tr -d '\r\n')"
+          PROMOTED_FILE="../../peanuts/promoted_profiles.txt"
+          if [ -f "$PROMOTED_FILE" ]; then
+            while IFS= read -r tid; do
+              tid="$(echo "$tid" | tr -d '\r\n ' | tr '[:lower:]' '[:upper:]')"
+              if [ -n "$tid" ] && [[ ! "$tid" =~ ^# ]] && [ -f "../../dm/games/$tid/game.tsv" ]; then
+                case ",$ALL_GAMES," in
+                  *",$tid,"*) ;;
+                  *)
+                    ALL_GAMES="$ALL_GAMES,$tid"
+                    echo "Including promoted profile: $tid"
+                    ;;
+                esac
+              fi
+            done < "$PROMOTED_FILE"
+          fi
           ./gradlew apk \
             -PnxApp=peanuts \
             -PnxAppId=peanutscustom \
             -PnxLabel="Peanuts Custom" \
             -PnxPackEngine=native \
-            -PnxPackStage="$RUNNER_TEMP/stage-work/stage"
+            -PnxPackStage="$RUNNER_TEMP/stage-work/stage" \
+            -PnxGames="$ALL_GAMES"
 
       - name: Verify APK signature matches persistent keystore
         run: |
