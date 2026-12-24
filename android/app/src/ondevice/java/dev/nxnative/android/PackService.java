@@ -699,6 +699,12 @@ public final class PackService extends Service {
             // A job of a game this app version does not include (a job.json an APK with its profile made: the launcher remembers it across installs): its steps would
             // run with no profile in tools.zip and stop at an error no one can act on. One sentence instead, and no Retry (the card shows none for FIX_NONE)
             String missing = Profile.missing(j.titleId(), j.name());
+            if (missing != null && dev.peanuts.build.Kits.isUnsigned(this, j.titleId())) {
+                // LocalProfileService runs in this same :pack process: invalidate the cached Profile map so newly-imported unsigned kits are seen immediately
+                Profile.invalidate();
+                missing = Profile.missing(j.titleId(), j.name());
+                stepLog(j, "reloaded profiles for unsigned local kit " + j.titleId() + ": " + (missing == null ? "OK" : missing));
+            }
             if (missing != null) {
                 stepLog(j, "not started: " + missing);
                 j.fail(PrepareText.notIncluded(missing));

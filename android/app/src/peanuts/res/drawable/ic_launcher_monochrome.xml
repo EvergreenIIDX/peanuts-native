@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Peanuts: the themed launcher icon at the same size as ic_launcher_foreground.xml (the peanut inset 4 %), with the variant's badge -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><inset android:drawable="@drawable/ic_banana_happy_mono" android:inset="4%" /></item>
-    <item android:drawable="@drawable/ic_launcher_badge_mono" />
-</layer-list>
+<!-- Evergreen Forge monochrome adaptive icon silhouette -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,29 L67,47 L59.5,47 L70,61 L38,61 L48.5,47 L41,47 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M34,65 L74,65 L69,71.5 L58.5,71.5 L58.5,75 L64,78.5 L44,78.5 L49.5,75 L49.5,71.5 L39,71.5 Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,23.5 L56.2,26 L54,28.5 L51.8,26 Z" />
+</vector>

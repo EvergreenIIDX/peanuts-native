@@ -1,7 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Peanuts: the launcher icon's peanut (ic_banana_happy) smaller than the header's (inset 4 %), so it keeps room to the round mask's top and bottom, and the variant's badge
-     (src/variant-test). Replaces src/main's ic_launcher_foreground.xml, which layers the same two at full size. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item><inset android:drawable="@drawable/ic_banana_happy" android:inset="4%" /></item>
-    <item android:drawable="@drawable/ic_launcher_badge" />
-</layer-list>
+<!-- Evergreen Forge adaptive icon foreground: graphite hex emblem, emerald evergreen peak & forged amber base -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle graphite hexagon backing plate -->
+    <path
+        android:fillColor="#FF161A22"
+        android:strokeColor="#FF262C38"
+        android:strokeWidth="1.8"
+        android:pathData="M54,20 L82,36.5 L82,71.5 L54,88 L26,71.5 L26,36.5 Z" />
+
+    <!-- Evergreen twin-tier pine peak (emerald) -->
+    <path
+        android:fillColor="#FF10B981"
+        android:pathData="M54,29 L67,47 L59.5,47 L70,61 L38,61 L48.5,47 L41,47 Z" />
+
+    <!-- Crisp highlight facet on left slope -->
+    <path
+        android:fillColor="#FF34D399"
+        android:pathData="M54,29 L54,61 L38,61 L48.5,47 L41,47 Z" />
+
+    <!-- Forged anvil bar (amber / copper) -->
+    <path
+        android:fillColor="#FFF59E0B"
+        android:pathData="M34,65 L74,65 L69,71.5 L58.5,71.5 L58.5,75 L64,78.5 L44,78.5 L49.5,75 L49.5,71.5 L39,71.5 Z" />
+
+    <!-- Top highlight bevel on forge bar -->
+    <path
+        android:fillColor="#FFFCD34D"
+        android:pathData="M34,65 L74,65 L72.5,67.5 L35.5,67.5 Z" />
+
+    <!-- Small bright spark diamond above peak -->
+    <path
+        android:fillColor="#FFFCD34D"
+        android:pathData="M54,23.5 L56.2,26 L54,28.5 L51.8,26 Z" />
+</vector>
