@@ -180,7 +180,7 @@ final class HomeDock extends FrameLayout {
             if (t instanceof ViewGroup) {
                 ViewGroup vg = (ViewGroup) t;
                 vg.setMinimumWidth(0);
-                vg.setGravity(Gravity.CENTER);
+                if (vg instanceof LinearLayout) ((LinearLayout) vg).setGravity(Gravity.CENTER);
                 if (vg.getChildCount() > 1) vg.getChildAt(1).setVisibility(GONE);   // hide text caption for sleek icon-only pill
                 View iconBtn = vg.getChildAt(0);
                 iconBtn.setLayoutParams(new LinearLayout.LayoutParams(cell, cell));
