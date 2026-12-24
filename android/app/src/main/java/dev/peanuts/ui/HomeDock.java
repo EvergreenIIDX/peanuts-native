@@ -72,17 +72,18 @@ final class HomeDock extends FrameLayout {
 
         bar = new LinearLayout(c);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setGravity(Gravity.CENTER);
-        bar.setPadding(PUi.dp(c, 14), PUi.dp(c, 8), PUi.dp(c, 14), PUi.dp(c, 6));
-        bar.setBackground(ThemeParts.surface(c, ThemeParts.Part.CARD, PUi.col(c, R.color.bn_card), PUi.dp(c, 26), PUi.col(c, R.color.bn_card_stroke), Math.max(1, PUi.dp(c, 1))));
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setMinimumHeight(PUi.dp(c, 48));
+        bar.setPadding(PUi.dp(c, 6), PUi.dp(c, 2), PUi.dp(c, 6), PUi.dp(c, 2));
+        bar.setBackground(ThemeParts.surface(c, ThemeParts.Part.CARD, PUi.col(c, R.color.bn_card), PUi.dp(c, 999), PUi.col(c, R.color.bn_card_stroke), Math.max(1, PUi.dp(c, 1))));
         bar.setElevation(PUi.dp(c, 6));
-        HomeBar.lines(bar, 14);   // as Home's bar at the top: one capsule, a thin line between two buttons
-        row.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        HomeBar.lines(bar, 12);
+        row.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, PUi.dp(c, 48)));
 
         LinearLayout fab = new LinearLayout(c);
         fab.setOrientation(LinearLayout.HORIZONTAL);
         fab.setGravity(Gravity.CENTER);
-        fab.setPadding(PUi.dp(c, 14), PUi.dp(c, 12), PUi.dp(c, 16), PUi.dp(c, 12));
+        fab.setPadding(PUi.dp(c, 14), 0, PUi.dp(c, 16), 0);
         fab.setBackground(ThemeParts.pressable(c, ThemeParts.Part.BUTTON, PUi.col(c, R.color.bn_banana), PUi.dp(c, 999), 0, 0));
         fab.setElevation(PUi.dp(c, 6));
         fab.setClickable(true);
@@ -101,11 +102,13 @@ final class HomeDock extends FrameLayout {
         fab.setOnClickListener(Haptics.on(Haptics.Word.CLICK, v -> {
             v.getContext().startActivity(new android.content.Intent(v.getContext(), LocalProfileActivity.class));
         }));
-        LinearLayout.LayoutParams fabLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams fabLp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, PUi.dp(c, 48));
         fabLp.setMarginStart(PUi.dp(c, 10));
         row.addView(fab, fabLp);
 
-        addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        FrameLayout.LayoutParams rowLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        rowLp.leftMargin = rowLp.rightMargin = PUi.dp(c, 12);
+        addView(row, rowLp);
 
         field = new LinearLayout(c);
         field.setOrientation(LinearLayout.HORIZONTAL);
@@ -166,13 +169,23 @@ final class HomeDock extends FrameLayout {
         requestApplyInsets();
     }
 
-    /** The dock's buttons (Library makes them: the same actions as the header's) */
+    /** The dock's buttons (compact icon-only pill so the bar + amber Profil NSP pill fit comfortably on every phone width) */
     void buttons(View... tools) {
         bar.removeAllViews();
+        Context c = getContext();
+        int cell = PUi.dp(c, 42);
         for (View t : tools) {
             if (t == null) continue;
             if (t.getParent() instanceof ViewGroup) ((ViewGroup) t.getParent()).removeView(t);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(PUi.dp(getContext(), 64), ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (t instanceof ViewGroup) {
+                ViewGroup vg = (ViewGroup) t;
+                vg.setMinimumWidth(0);
+                vg.setGravity(Gravity.CENTER);
+                if (vg.getChildCount() > 1) vg.getChildAt(1).setVisibility(GONE);   // hide text caption for sleek icon-only pill
+                View iconBtn = vg.getChildAt(0);
+                iconBtn.setLayoutParams(new LinearLayout.LayoutParams(cell, cell));
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(cell, cell);
             bar.addView(t, lp);
         }
     }
@@ -185,7 +198,7 @@ final class HomeDock extends FrameLayout {
     }
 
     /** How much of the page's end the dock covers: the page leaves that much room under its last row */
-    int room() { return PUi.dp(getContext(), 96) + bottomInset; }
+    int room() { return PUi.dp(getContext(), 80) + bottomInset; }
 
     // ---- Away while the page scrolls down ----
 

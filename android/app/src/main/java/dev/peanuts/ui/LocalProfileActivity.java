@@ -101,14 +101,14 @@ public final class LocalProfileActivity extends Activity {
 
         // Header
         TextView title = new TextView(this);
-        title.setText("Create game profile");
+        title.setText("Profil NSP — Forge");
         title.setTextColor(0xFFF1F5F9);
         title.setTextSize(22);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         root.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Generate a full profile + shader tables from an NSP/XCI and add it straight into Peanuts Native.");
+        sub.setText("Génère un profil complet + tables de shaders depuis un NSP/XCI et l'ajoute directement à ta bibliothèque.");
         sub.setTextColor(0xFF94A3B8);
         sub.setTextSize(13);
         sub.setPadding(0, dp(4), 0, dp(18));
@@ -116,25 +116,25 @@ public final class LocalProfileActivity extends Activity {
 
         // Step 1: Keys
         LinearLayout c1 = card(root);
-        c1.addView(label("1. Switch keys (prod.keys)", 0xFFF1F5F9, 15, true));
-        keysText = label("Checking…", 0xFF94A3B8, 12, false);
+        c1.addView(label("1. Clés Switch (prod.keys)", 0xFFF1F5F9, 15, true));
+        keysText = label("Vérification…", 0xFF94A3B8, 12, false);
         keysText.setPadding(0, dp(4), 0, 0);
         c1.addView(keysText);
 
         // Step 2: Files
         LinearLayout c2 = card(root);
-        c2.addView(label("2. Game files (.nsp / .xci)", 0xFFF1F5F9, 15, true));
-        Button pickBase = pillButton("Select base NSP / XCI", 0xFF1E2430, 0xFFF59E0B, 0xFF3A3122);
+        c2.addView(label("2. Fichiers du jeu (.nsp / .xci)", 0xFFF1F5F9, 15, true));
+        Button pickBase = pillButton("Choisir le NSP / XCI de base", 0xFF1E2430, 0xFFF59E0B, 0xFF3A3122);
         pickBase.setOnClickListener(v -> openFile(REQ_BASE));
         c2.addView(pickBase, lpTop(10));
-        baseText = label("No base file selected", 0xFF94A3B8, 12, false);
+        baseText = label("Aucun fichier de base sélectionné", 0xFF94A3B8, 12, false);
         baseText.setPadding(0, dp(4), 0, 0);
         c2.addView(baseText);
 
-        Button pickUpd = pillButton("Add update NSP (optional)", 0xFF1E2430, 0xFF94A3B8, 0xFF262C38);
+        Button pickUpd = pillButton("Ajouter une mise à jour NSP (optionnel)", 0xFF1E2430, 0xFF94A3B8, 0xFF262C38);
         pickUpd.setOnClickListener(v -> openFile(REQ_UPDATE));
         c2.addView(pickUpd, lpTop(10));
-        updateText = label("None", 0xFF6B7280, 12, false);
+        updateText = label("Aucune", 0xFF6B7280, 12, false);
         updateText.setPadding(0, dp(4), 0, 0);
         c2.addView(updateText);
 
@@ -161,8 +161,8 @@ public final class LocalProfileActivity extends Activity {
 
         // Step 3: Build & Install
         LinearLayout c3 = card(root);
-        c3.addView(label("3. Generate & add to library", 0xFFF1F5F9, 15, true));
-        statusText = label("Ready when a game file is selected.", 0xFF94A3B8, 12, false);
+        c3.addView(label("3. Générer et ajouter à la bibliothèque", 0xFFF1F5F9, 15, true));
+        statusText = label("Prêt dès qu'un fichier de jeu est sélectionné.", 0xFF94A3B8, 12, false);
         statusText.setPadding(0, dp(4), 0, dp(10));
         c3.addView(statusText);
 
@@ -171,7 +171,7 @@ public final class LocalProfileActivity extends Activity {
         progressBar.setProgress(0);
         c3.addView(progressBar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8)));
 
-        Button toggleLog = pillButton("Show / hide log", 0xFF1E2430, 0xFF94A3B8, 0xFF262C38);
+        Button toggleLog = pillButton("Afficher / masquer le log", 0xFF1E2430, 0xFF94A3B8, 0xFF262C38);
         toggleLog.setOnClickListener(v -> logContainer.setVisibility(logContainer.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
         c3.addView(toggleLog, lpTop(12));
 
@@ -186,7 +186,7 @@ public final class LocalProfileActivity extends Activity {
         c3.addView(logContainer, lpTop(8));
 
         // Primary action buttons
-        startBtn = pillButton("Generate & add profile", 0xFFF59E0B, 0xFF0E1014, 0);
+        startBtn = pillButton("Générer et ajouter le profil", 0xFFF59E0B, 0xFF0E1014, 0);
         startBtn.setEnabled(false);
         startBtn.setAlpha(0.45f);
         startBtn.setOnClickListener(v -> {
@@ -195,12 +195,14 @@ public final class LocalProfileActivity extends Activity {
         });
         root.addView(startBtn, lpTop(16));
 
-        doneBtn = pillButton("Open library", 0xFF10B981, 0xFF06281C, 0);
+        doneBtn = pillButton("Retour à la bibliothèque", 0xFF10B981, 0xFF06281C, 0);
         doneBtn.setVisibility(View.GONE);
         doneBtn.setOnClickListener(v -> finish());
         root.addView(doneBtn, lpTop(10));
 
         setContentView(sv);
+        getWindow().setStatusBarColor(0xFF0E1014);
+        getWindow().setNavigationBarColor(0xFF0E1014);
     }
 
     private LinearLayout card(LinearLayout parent) {

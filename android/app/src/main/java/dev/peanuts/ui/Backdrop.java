@@ -39,8 +39,13 @@ public final class Backdrop {
     /** BananaBackgroundView.onDraw's first line: true when the theme drew the background (then the peanuts are not drawn) */
     public static boolean draw(View v, Canvas c) {
         String k = Themes.current(v.getContext());
-        if (Themes.CLASSIC.equals(k)) return false;
         SHOWN.add(v);
+        if (Themes.CLASSIC.equals(k)) {   // Atelier / Forge: flat matte carbon ground, no drifting peanuts
+            FILL.setShader(null);
+            FILL.setColor(PUi.col(v.getContext(), dev.nxnative.android.R.color.bn_bg));
+            c.drawRect(0, 0, v.getWidth(), v.getHeight(), FILL);
+            return true;
+        }
         int w = v.getWidth(), h = v.getHeight();
         if (w == 0 || h == 0) return true;
         float d = v.getResources().getDisplayMetrics().density;
@@ -110,6 +115,7 @@ public final class Backdrop {
             case Themes.HORIZON: horizon(c, fw, fh, hz, t); break;
             case Themes.PAPER: paper(c, ox, oy, vw, vh, d); break;
             case Themes.BLACK: FILL.setColor(0xFF000000); c.drawRect(ox, oy, ox + vw, oy + vh, FILL); break;
+            case Themes.CLASSIC: FILL.setShader(null); FILL.setColor(PUi.col(ctx, dev.nxnative.android.R.color.bn_bg)); c.drawRect(ox, oy, ox + vw, oy + vh, FILL); break;
             case Themes.MONO: mono(c, ox, oy, fw, fh, vw, vh, d, t); break;
             case Themes.FROST: frost(c, ox, oy, fw, fh, vw, vh, d, t); break;
             case Themes.IRIDESCENT: iridescent(c, ox, oy, fw, fh, vw, vh, d, t); break;
@@ -143,7 +149,7 @@ public final class Backdrop {
         Context c = v.getContext();
         String k = Themes.current(c);
         if (Themes.GAMEART.equals(k)) return GameArt.fading();
-        if (!(Themes.CLASSIC.equals(k) || Themes.AURORA.equals(k) || Themes.HORIZON.equals(k) || Themes.MONO.equals(k) || Themes.FROST.equals(k) || Themes.IRIDESCENT.equals(k) || Themes.GLASS.equals(k) || Themes.WINTER.equals(k))) return false;
+        if (!(Themes.AURORA.equals(k) || Themes.HORIZON.equals(k) || Themes.MONO.equals(k) || Themes.FROST.equals(k) || Themes.IRIDESCENT.equals(k) || Themes.GLASS.equals(k) || Themes.WINTER.equals(k))) return false;
         return !reduced(c);
     }
 
@@ -151,7 +157,7 @@ public final class Backdrop {
     public static boolean taps(View v, float x, float y) {
         String k = Themes.current(v.getContext());
         if (Themes.WINTER.equals(k) && moves(v) && android.animation.ValueAnimator.areAnimatorsEnabled()) Winter.puff(v, x, y);
-        return Themes.CLASSIC.equals(k);
+        return false;
     }
 
     private static long strainedAt;

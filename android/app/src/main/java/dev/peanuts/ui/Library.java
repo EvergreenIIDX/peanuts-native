@@ -407,6 +407,8 @@ public final class Library {
     }
 
     private static Tools headerTools;
+    private static HomeBar.Item headerAddProfile;
+    private static TextView forgeStats;
 
     /** Runs on the library of this activity, when it has one */
     private static void act(Activity a, Consumer<Library> what) {
@@ -427,9 +429,9 @@ public final class Library {
             t.setVisibility(View.GONE);
             bar.addView(t);
         }
-        HomeBar.Item addProfile = HomeBar.item(a, R.drawable.pi_add, "Profil NSP", "Créer un profil de jeu (NSP / XCI)", null,
+        headerAddProfile = HomeBar.item(a, R.drawable.pi_add, "Profil NSP", "Créer un profil de jeu (NSP / XCI)", null,
                 Haptics.on(Haptics.Word.CLICK, v -> a.startActivity(new android.content.Intent(a, LocalProfileActivity.class))));
-        bar.addView(addProfile);
+        bar.addView(headerAddProfile);
         bar.addView(UpdateHint.button(a));   // a newer version of the app, where its download is
         return bar;
     }
@@ -440,9 +442,47 @@ public final class Library {
      * cover takes the first focus instead (cover, setFocusedByDefault); the tag is still selectable in Settings › About.
      */
     public static LinearLayout homeHeader(LinearLayout header) {
-        plainText(header);
-        oneLine(header);
-        Themes.markIn(header);   // the app's mark in the chosen theme
+        android.content.Context c = header.getContext();
+        // Atelier / Forge header: bold FORGE wordmark + amber CUSTOM badge + clean game count subtitle (no stock peanut icon or commit hash)
+        View trailing = header.getChildCount() > 0 ? header.getChildAt(header.getChildCount() - 1) : null;
+        header.removeAllViews();
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setMinimumHeight(PUi.dp(c, 52));
+
+        LinearLayout left = new LinearLayout(c);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.setPadding(PUi.dp(c, 2), 0, PUi.dp(c, 8), 0);
+
+        LinearLayout titleRow = new LinearLayout(c);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView word = PUi.text(c, "FORGE", 19, R.color.bn_text, 800);
+        word.setLetterSpacing(0.08f);
+        word.setSingleLine(true);
+        word.setIncludeFontPadding(false);
+        word.setAccessibilityHeading(true);
+        titleRow.addView(word);
+
+        TextView badge = PUi.text(c, "CUSTOM", 10, R.color.bn_accent, 700);
+        badge.setSingleLine(true);
+        badge.setIncludeFontPadding(false);
+        badge.setLetterSpacing(0.05f);
+        badge.setPadding(PUi.dp(c, 6), PUi.dp(c, 2), PUi.dp(c, 6), PUi.dp(c, 2));
+        badge.setBackground(PUi.round((PUi.col(c, R.color.bn_banana) & 0x00FFFFFF) | 0x26000000, PUi.dp(c, 6), 0, 0));
+        LinearLayout.LayoutParams blp = PUi.wrap();
+        blp.setMarginStart(PUi.dp(c, 7));
+        titleRow.addView(badge, blp);
+        left.addView(titleRow);
+
+        forgeStats = PUi.text(c, "Chargement…", 12, R.color.bn_text_2, 500);
+        forgeStats.setSingleLine(true);
+        forgeStats.setIncludeFontPadding(false);
+        LinearLayout.LayoutParams slp = PUi.wrap();
+        slp.topMargin = PUi.dp(c, 2);
+        left.addView(forgeStats, slp);
+
+        header.addView(left, PUi.weight());
+        if (trailing != null) header.addView(trailing);
         return header;
     }
 
@@ -1429,6 +1469,16 @@ public final class Library {
         showNow = filter == BUILDING ? Collections.emptyList() : new ArrayList<>(show);
         gridCols = Math.max(1, cols);
         if (!rows.isEmpty() && filter != BUILDING) BottomScreen.only(gridPos.keySet());
+
+        // update Atelier / Forge header counter even on early return (e.g. after activity resume)
+        if (forgeStats != null) {
+            int local = 0;
+            for (Row r : rows) if (dev.peanuts.build.Kits.isUnsigned(a, r.id())) local++;
+            String stats = ready + (ready <= 1 ? " jeu prêt" : " jeux prêts");
+            if (local > 0) stats += " · " + local + (local <= 1 ? " local" : " locaux");
+            else if (toBuild > 0) stats += " · " + toBuild + " à builder";
+            forgeStats.setText(stats);
+        }
 
         // nothing visible changed: the views stay, with their focus, their scroll position and whatever is animating
         String sig = signature(show, pc, b, buildCard, building, all, ready, toBuild, noProfile, hidden, cols) + queueSignature();
@@ -3017,6 +3067,7 @@ public final class Library {
     private void tools(List<Row> rows, boolean any) {
         boolean docked = docked(), several = rows.size() > 1, canBuildAll = any && offersBuildAll(rows);
         if (headerTools != null) headerTools.show(a, find, view, HomeViews.tools(any && !docked, several, !find.isEmpty(), canBuildAll));
+        if (headerAddProfile != null) headerAddProfile.setVisibility(!docked || !any ? View.VISIBLE : View.GONE);
         FrameLayout f = frame();
         HomeDock d = docked && any && f != null ? HomeDock.in(f) : HomeDock.of(f);
         if (d == null) return;
