@@ -55,7 +55,7 @@ public final class LocalProfileActivity extends Activity {
     private ImageView iconView;
     private LinearLayout previewCard, logContainer;
     private ProgressBar progressBar;
-    private Button startBtn, doneBtn, promoteBtn;
+    private Button startBtn, doneBtn, buildNowBtn, promoteBtn;
 
     private final Runnable pollTask = new Runnable() {
         @Override public void run() {
@@ -218,6 +218,16 @@ public final class LocalProfileActivity extends Activity {
             else startBuild();
         });
         root.addView(startBtn, lpTop(16));
+
+        buildNowBtn = pillButton("Lancer le build maintenant", 0xFFF59E0B, 0xFF0E1014, 0);
+        buildNowBtn.setVisibility(View.GONE);
+        buildNowBtn.setOnClickListener(v -> {
+            String tid = probedTid;
+            Library.rescanActive();
+            Library.openBuildOnHome(tid);
+            finish();
+        });
+        root.addView(buildNowBtn, lpTop(10));
 
         doneBtn = pillButton("Retour à la bibliothèque", 0xFF10B981, 0xFF06281C, 0);
         doneBtn.setVisibility(View.GONE);
@@ -422,6 +432,7 @@ public final class LocalProfileActivity extends Activity {
         running = true;
         imported = false;
         doneBtn.setVisibility(View.GONE);
+        buildNowBtn.setVisibility(View.GONE);
         promoteBtn.setVisibility(View.GONE);
         startBtn.setText("Cancel");
         startBtn.setBackground(roundBg(0xFF2B1517, 12, 0xFFF87171));
@@ -501,8 +512,28 @@ public final class LocalProfileActivity extends Activity {
                     Kits.acceptUnsigned(this, taken.ask.sha256);
                 }
                 try { Class.forName("dev.nxnative.android.Profile").getMethod("invalidate").invoke(null); } catch (Throwable ignored) {}
-                try { Library.rescan(this); } catch (Throwable ignored) {}
-                ui.post(() -> finishUi(true, "Added " + probedName + " (" + probedTid + ") to your library! " + doneMsg));
+                try { Upstream.invalidate(); } catch (Throwable ignored) {}
+                // Pick up the real title ID from the generated kit.tsv (useful for .nup files whose filename lacked a Title ID)
+                try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(z)) {
+                    java.util.zip.ZipEntry ke = zf.getEntry("kit.tsv");
+                    if (ke != null) {
+                        try (InputStream kin = zf.getInputStream(ke)) {
+                            byte[] kb = new byte[8192];
+                            int kn = kin.read(kb);
+                            if (kn > 0) {
+                                String kt = new String(kb, 0, kn, StandardCharsets.UTF_8);
+                                for (String line : kt.split("\n")) {
+                                    if (line.startsWith("title_id\t")) {
+                                        String realTid = line.substring(9).trim().toUpperCase(Locale.ROOT);
+                                        if (realTid.matches("[0-9A-F]{16}")) probedTid = realTid;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                try { Library.rescanActive(); } catch (Throwable ignored) {}
+                ui.post(() -> finishUi(true, "Profil intégré dans Evergreen Forge ! " + probedName + " (" + probedTid + ") est maintenant prêt à être buildé (« À builder ») — lance le Build pour le rendre jouable. " + doneMsg));
             } catch (Throwable t) {
                 ui.post(() -> finishUi(false, "Profile generated, but auto-import failed: " + t.getMessage()));
             }
@@ -519,6 +550,7 @@ public final class LocalProfileActivity extends Activity {
         startBtn.setTextColor(0xFF0E1014);
         if (ok) {
             progressBar.setProgress(100);
+            buildNowBtn.setVisibility(View.VISIBLE);
             doneBtn.setVisibility(View.VISIBLE);
             promoteBtn.setVisibility(View.VISIBLE);
         }

@@ -561,6 +561,30 @@ public final class Library {
         current.scan();
     }
 
+    /** Called after accepting a local profile from LocalProfileActivity (a different Activity than MainActivity): reloads profiles and rescans Home immediately */
+    static void rescanActive() {
+        Upstream.invalidate();
+        UI.post(() -> {
+            CompanionPort.resetNames();
+            catalogFetched = false;
+            if (current != null) {
+                current.shown = null;
+                current.render();
+                current.scan();
+            }
+        });
+    }
+
+    /** Opens the game's Build sheet on the active MainActivity after LocalProfileActivity finishes */
+    static void openBuildOnHome(String titleId) {
+        if (titleId == null || titleId.isEmpty()) return;
+        UI.postDelayed(() -> {
+            if (current != null && current.a != null && !current.a.isFinishing() && !current.a.isDestroyed()) {
+                GameSheet.open(current.a, titleId);
+            }
+        }, 250);
+    }
+
     /** Something the library shows changed (a folder set, keys added): drawn again, and scanned when that is new */
     static void changed(Activity a) {
         if (current == null || current.a != a) return;

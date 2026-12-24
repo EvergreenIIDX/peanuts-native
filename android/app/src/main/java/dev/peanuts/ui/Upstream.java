@@ -26,7 +26,10 @@ final class Upstream {
     private Upstream() {}
 
     /** Title ID → name of every game this APK runs (NX_PROFILES: one line per game, title ID then name, tab-separated; Profile.java), and every game a build kit added (Kits.index, as Profile.all) */
-    static Map<String, String> profiles() { return Profiles.MAP; }
+    static Map<String, String> profiles() { return Profiles.get(); }
+
+    /** Clears the cached profile map after a locally-generated unsigned kit is accepted so the game immediately becomes buildable without restarting the app */
+    static void invalidate() { Profiles.invalidate(); }
 
     /**
      * Whether two title IDs on one file are two games of a collection's .nup (upstream's GameList.otherProgram: programs 1 and 3 of Kingdom Hearts HD 1.5+2.5
@@ -38,16 +41,25 @@ final class Upstream {
         try { return (Long.parseUnsignedLong(idA, 16) & ~0xFL) == (Long.parseUnsignedLong(idB, 16) & ~0xFL); } catch (NumberFormatException e) { return false; }
     }
 
-    // NX_PROFILES is a compile-time constant and the kit index is read once a process (as Profile.all): parse it once (Library asks hasProfile several times per row on every render)
+    // Parsed lazily and cleared on invalidate() so newly-imported local profiles show up immediately without restarting the app
     private static final class Profiles {
-        static final Map<String, String> MAP;
-        static {
-            Map<String, String> out = new LinkedHashMap<>();
-            for (String line : dev.peanuts.build.Kits.index(BuildConfig.NX_PROFILES).split("\n")) {
-                String[] c = line.split("\t");
-                if (c.length >= 1 && c[0].matches("[0-9A-F]{16}")) out.put(c[0], c.length > 1 && !c[1].isEmpty() ? c[1] : c[0]);
+        private static volatile Map<String, String> cache;
+        static void invalidate() { cache = null; }
+        static Map<String, String> get() {
+            Map<String, String> m = cache;
+            if (m != null) return m;
+            synchronized (Profiles.class) {
+                m = cache;
+                if (m != null) return m;
+                Map<String, String> out = new LinkedHashMap<>();
+                for (String line : dev.peanuts.build.Kits.index(BuildConfig.NX_PROFILES).split("\n")) {
+                    String[] c = line.split("\t");
+                    if (c.length >= 1 && c[0].matches("[0-9A-F]{16}")) out.put(c[0], c.length > 1 && !c[1].isEmpty() ? c[1] : c[0]);
+                }
+                m = Collections.unmodifiableMap(out);
+                cache = m;
+                return m;
             }
-            MAP = Collections.unmodifiableMap(out);
         }
     }
 
