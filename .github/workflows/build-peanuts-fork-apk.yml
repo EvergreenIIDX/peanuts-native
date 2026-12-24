@@ -69,19 +69,16 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            TARGET_DIR="${ANDROID_USER_HOME:-$HOME/.android}"
-            mkdir -p "$TARGET_DIR" "$HOME/.android"
-            echo "$KEYSTORE_B64" | base64 -d > "$TARGET_DIR/debug.keystore"
-            chmod 600 "$TARGET_DIR/debug.keystore"
-            if [ "$TARGET_DIR" != "$HOME/.android" ]; then
-              cp "$TARGET_DIR/debug.keystore" "$HOME/.android/debug.keystore"
-              chmod 600 "$HOME/.android/debug.keystore"
-            fi
-            echo "Restored persistent debug.keystore"
-          else
-            echo "::warning::ANDROID_DEBUG_KEYSTORE_B64 secret not set; falling back to ephemeral debug keystore"
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::ANDROID_DEBUG_KEYSTORE_B64 secret is missing!"
+            exit 1
           fi
+          KS="$RUNNER_TEMP/peanuts-custom-debug.keystore"
+          echo "$KEYSTORE_B64" | tr -d '\r\n ' | base64 -d > "$KS"
+          chmod 600 "$KS"
+          echo "NX_DEBUG_KEYSTORE=$KS" >> "$GITHUB_ENV"
+          echo "Restored persistent keystore ($KS, $(wc -c < "$KS") bytes):"
+          keytool -list -v -keystore "$KS" -storepass android -alias androiddebugkey | grep -E "Alias|Owner|SHA256"
 
       - name: Build Peanuts Native fork APK
         working-directory: android/app
@@ -93,6 +90,20 @@ jobs:
             -PnxLabel="Peanuts Custom" \
             -PnxPackEngine=native \
             -PnxPackStage="$RUNNER_TEMP/stage-work/stage"
+
+      - name: Verify APK signature matches persistent keystore
+        run: |
+          APK="android/app/out/nxnative-android-peanuts.apk"
+          APKSIGNER="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          EXPECTED=$(keytool -list -v -keystore "$NX_DEBUG_KEYSTORE" -storepass android -alias androiddebugkey | awk '/SHA256:/{gsub(":","",$2); print tolower($2)}')
+          ACTUAL=$("$APKSIGNER" verify --print-certs "$APK" | awk '/SHA-256 digest:/{print tolower($NF); exit}')
+          echo "Expected SHA-256: $EXPECTED"
+          echo "Actual   SHA-256: $ACTUAL"
+          if [ -z "$EXPECTED" ] || [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::APK signature mismatch! Expected $EXPECTED, got $ACTUAL"
+            exit 1
+          fi
+          echo "APK signature matches persistent keystore!"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
