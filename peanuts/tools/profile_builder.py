@@ -266,8 +266,22 @@ def main() -> int:
         romfs_spec = f"{manifest}:romfs"
         work_dir = direct_dir.parent / "profile_work"
 
+    override_exefs = os.environ.get("DM_OVERRIDE_EXEFS_DIR", "").strip()
+    if override_exefs:
+        cand = Path(override_exefs).resolve()
+        if (cand / "main").is_file() and (cand / "main.npdm").is_file():
+            exefs_dir = cand
+            print(f"[INFO] Using external exefs override: {exefs_dir}", flush=True)
+        else:
+            write_status(status_path, "error", 0, f"External exefs folder missing main/main.npdm: {cand}")
+            return 1
+
     write_status(status_path, "survey", 18, "Checking ARM64 and reading ExeFS...")
     import profile_guess as pg
+    if override_exefs and not re.fullmatch(r"[0-9A-F]{16}", title_id):
+        _, npdm_pid = pg.npdm(exefs_dir / "main.npdm")
+        if npdm_pid:
+            title_id = f"{npdm_pid:016X}"
     if not pg.aarch64(exefs_dir / "main.npdm"):
         write_status(status_path, "error", 0, "32-bit (ARM32) game: unsupported (ARM64 required).")
         return 3

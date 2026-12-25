@@ -43,15 +43,15 @@ import dev.peanuts.importer.Native;
  * libnximport.so, embedded CPython 3.14 via :pack LocalProfileService, and unsigned build kits).
  */
 public final class LocalProfileActivity extends Activity {
-    private static final int REQ_BASE = 201, REQ_UPDATE = 202;
+    private static final int REQ_BASE = 201, REQ_UPDATE = 202, REQ_EXEFS = 203;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private String basePath, updatePath, probedTid, probedName, probedPub, iconPath;
+    private String basePath, updatePath, exefsOverrideDir, probedTid, probedName, probedPub, iconPath;
     private long probedVer, probedSize;
     private boolean running, imported;
     private String lastKitZip;
 
-    private TextView keysText, baseText, updateText, gameTitleText, gameMetaText, statusText, logText;
+    private TextView keysText, baseText, updateText, exefsText, gameTitleText, gameMetaText, statusText, logText;
     private ImageView iconView;
     private LinearLayout previewCard, logContainer;
     private ProgressBar progressBar;
@@ -161,6 +161,16 @@ public final class LocalProfileActivity extends Activity {
         updateText = label("Aucune", 0xFF6B7280, 12, false);
         updateText.setPadding(0, dp(4), 0, 0);
         c2.addView(updateText);
+
+        Button pickExefs = pillButton("Dossier exefs/ externe (optionnel)", 0xFF1E2430, 0xFF94A3B8, 0xFF262C38);
+        pickExefs.setOnClickListener(v -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+            startActivityForResult(i, REQ_EXEFS);
+        });
+        c2.addView(pickExefs, lpTop(10));
+        exefsText = label("Aucun (utilise l'exefs du NSP/XCI/NUP)", 0xFF6B7280, 12, false);
+        exefsText.setPadding(0, dp(4), 0, 0);
+        c2.addView(exefsText);
 
         // Live preview card
         previewCard = new LinearLayout(this);
@@ -302,8 +312,13 @@ public final class LocalProfileActivity extends Activity {
 
     private String resolvePath(Uri uri) {
         if ("file".equals(uri.getScheme())) return uri.getPath();
+        String doc = null;
         if (DocumentsContract.isDocumentUri(this, uri) && "com.android.externalstorage.documents".equals(uri.getAuthority())) {
-            String doc = DocumentsContract.getDocumentId(uri);
+            doc = DocumentsContract.getDocumentId(uri);
+        } else if (DocumentsContract.isTreeUri(uri) && "com.android.externalstorage.documents".equals(uri.getAuthority())) {
+            doc = DocumentsContract.getTreeDocumentId(uri);
+        }
+        if (doc != null) {
             String[] p = doc.split(":", 2);
             if (p.length == 2) {
                 String base = "primary".equalsIgnoreCase(p[0]) ? Environment.getExternalStorageDirectory().getAbsolutePath() : "/storage/" + p[0];
@@ -339,6 +354,16 @@ public final class LocalProfileActivity extends Activity {
             updatePath = path;
             updateText.setText(displayName(u));
             updateText.setTextColor(0xFFF1F5F9);
+        } else if (req == REQ_EXEFS) {
+            File dir = new File(path);
+            File hasMain = new File(dir, "main"), hasNpdm = new File(dir, "main.npdm");
+            if (!dir.isDirectory() || !hasMain.isFile() || !hasNpdm.isFile()) {
+                Toast.makeText(this, "Ce dossier doit contenir au moins main et main.npdm.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            exefsOverrideDir = dir.getAbsolutePath();
+            exefsText.setText("exefs externe : " + dir.getAbsolutePath());
+            exefsText.setTextColor(0xFF10B981);
         }
         reprobe();
     }
@@ -451,6 +476,7 @@ public final class LocalProfileActivity extends Activity {
         svc.putExtra("keys", k != null && k.isFile() ? k.getAbsolutePath() : "");
         svc.putExtra("base", basePath);
         if (updatePath != null) svc.putExtra("update", updatePath);
+        if (exefsOverrideDir != null) svc.putExtra("exefs_dir", exefsOverrideDir);
         startForegroundService(svc);
         ui.postDelayed(pollTask, 400);
     }

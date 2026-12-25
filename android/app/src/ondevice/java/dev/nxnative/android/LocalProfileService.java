@@ -28,6 +28,7 @@ public final class LocalProfileService extends Service {
     public static final String EXTRA_KEYS = "keys";
     public static final String EXTRA_BASE = "base";
     public static final String EXTRA_UPDATE = "update";
+    public static final String EXTRA_EXEFS_DIR = "exefs_dir";
 
     private static final String CHANNEL = "local_profile";
     private static final int NOTIF_ID = 7702;
@@ -70,7 +71,8 @@ public final class LocalProfileService extends Service {
             String keys = intent.getStringExtra(EXTRA_KEYS);
             String base = intent.getStringExtra(EXTRA_BASE);
             String upd = intent.getStringExtra(EXTRA_UPDATE);
-            worker = new Thread(() -> runJob(tid, name, ver, keys, base, upd), "LocalProfileWorker");
+            String exefsOverride = intent.getStringExtra(EXTRA_EXEFS_DIR);
+            worker = new Thread(() -> runJob(tid, name, ver, keys, base, upd, exefsOverride), "LocalProfileWorker");
             worker.start();
         }
         return START_NOT_STICKY;
@@ -104,7 +106,7 @@ public final class LocalProfileService extends Service {
         } catch (Throwable ignored) {}
     }
 
-    private void runJob(String tidRaw, String name, long ver, String keys, String base, String upd) {
+    private void runJob(String tidRaw, String name, long ver, String keys, String base, String upd, String exefsOverride) {
         String tid = tidRaw == null ? "" : tidRaw.trim().toUpperCase(java.util.Locale.ROOT);
         File root = statusDir();
         File work = new File(root, "work_" + tid);
@@ -141,6 +143,7 @@ public final class LocalProfileService extends Service {
             engine = e;
             PackEngine.setenv("DM_NXIMPORT_LIB", getApplicationInfo().nativeLibraryDir + "/libnximport.so");
             if (keys != null && !keys.isEmpty()) PackEngine.setenv("DM_NX_KEYS", keys);
+            PackEngine.setenv("DM_OVERRIDE_EXEFS_DIR", exefsOverride != null ? exefsOverride : "");
             PackEngine.setenv("PYTHONUNBUFFERED", "1");
             PackEngine.setenv("PYTHONDONTWRITEBYTECODE", "1");
 
