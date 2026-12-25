@@ -562,6 +562,11 @@ final class Profile {
             p.fpsLocks = c.length > 54 ? c[54] : "";   // PEANUTS: fps_lock
             p.drsFloors = c.length > 55 ? c[55] : "";   // drs_floor
             p.onlinePlay = c.length > 56 ? c[56] : "";   // online_play (Nextendo)
+            // Evergreen Forge: unlock experimental opt-in 60 / 90 / 120 fps present pacing for existing local unsigned builds too
+            if (p.fpsLimit == 0 && !p.decoupled && dev.peanuts.build.Kits.isUnsignedId(p.titleId)) {
+                p.presentOnly = true;
+                p.fpsLimitMax = 120;
+            }
             out.add(p);
         }
         return Collections.unmodifiableList(out);

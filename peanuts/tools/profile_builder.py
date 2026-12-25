@@ -177,6 +177,9 @@ def write_game_tsv(out_path: Path, title_id: str, game_name: str, ver_dec: int, 
 
     if shader_groups:
         lines.append("shader_groups\t" + shader_groups)
+    # Unlock experimental opt-in 60/90/120 fps present pacing (safe 60 fps default, Game owned selectable)
+    lines.append("fps_limit_present\t1")
+    lines.append("fps_limit_max\t120")
     lines.append(f"shader_note\t{game_name} shaders")
     lines.append("")
     out_path.write_text("\n".join(lines), encoding="utf-8", newline="\n")
@@ -199,7 +202,8 @@ def make_index_row(title_id: str, game_name: str, shader_total: int, shader_inpu
     cols[5] = ""            # reqs
     cols[6] = "bring-up"    # status
     cols[11] = "segment"    # gpuTs default
-    cols[31] = "60"         # fpsLimitMax
+    cols[17] = "1"          # presentOnly (experimental opt-in frame rate cap, defaults to 60)
+    cols[31] = "120"        # fpsLimitMax (unlocks 60 / 90 / 120 fps choices)
     cols[34] = "20"         # fpsLimitMin
     # Columns 20, 33, 36, 39, 48 (code), 49, 55 MUST stay empty for unsigned kits!
     return "\t".join(cols)

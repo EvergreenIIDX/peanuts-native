@@ -939,6 +939,9 @@ public final class Kits {
     static File pending(Context c, String sha) { return new File(dir(c), PENDING + sha + ".zip"); }
 
     /** Whether builds of the game use an unsigned kit the player accepted: the switch is on and the kit is on the phone */
+    /** Convenience overload using the attached application context (for Profile.parse) */
+    public static boolean isUnsignedId(String titleId) { return app != null && isUnsigned(app, titleId); }
+
     public static boolean isUnsigned(Context c, String titleId) { return unsignedAllowed(c) && titleId != null && unsigned(c, titleId).isFile(); }
 
     /** The games an unsigned kit on the phone is for, used or not (the switch), sorted */
